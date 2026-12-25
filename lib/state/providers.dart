@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/database.dart';
+import '../logic/month.dart';
+import '../logic/summary.dart';
+import '../logic/tips.dart';
+import '../services/reminders.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final remindersProvider = Provider<Reminders>((ref) => Reminders());
+
+/// Today's date. The app refreshes it when it comes back to the front.
+final todayProvider = NotifierProvider<Today, DateTime>(Today.new);
+
+class Today extends Notifier<DateTime> {
+  @override
+  DateTime build() => dateOnly(DateTime.now());
+
+  void refresh() => state = dateOnly(DateTime.now());
+}
+
+/// The month shown on every tab.
+final selectedMonthProvider = NotifierProvider<SelectedMonth, Month>(
+  SelectedMonth.new,
+);
+
+class SelectedMonth extends Notifier<Month> {
+  @override
+  Month build() => Month.of(ref.read(todayProvider));
+
+  void move(int months) => state = state.plus(months);
+  void select(Month month) => state = month;
+}
+
+final categoriesProvider = StreamProvider<List<Category>>(
+  (ref) => ref.watch(databaseProvider).watchCategories(),
+);
+
+final budgetsProvider = StreamProvider<Map<int, int>>(
+  (ref) => ref.watch(databaseProvider).watchBudgets(),
+);
+
+final settingsProvider = StreamProvider<Map<String, String>>(
+  (ref) => ref.watch(databaseProvider).watchSettings(),
+);
+
+final _goalProvider = StreamProvider.autoDispose.family<int, Month>(
+  (ref, month) => ref.watch(databaseProvider).watchGoal(month),
+);
+
+/// The month's entries plus the five months before it, for the trend and tips.
+final _windowProvider = StreamProvider.autoDispose
+    .family<List<EntryItem>, Month>(
+      (ref, month) =>
+          ref.watch(databaseProvider).watchEntries(month.plus(-5), month),
+    );
+
+typedef MonthView = ({MonthSummary summary, List<Tip> tips});
+
+final monthViewProvider = Provider.autoDispose<AsyncValue<MonthView>>((ref) {
+  final month = ref.watch(selectedMonthProvider);
+  final window = ref.watch(_windowProvider(month));
+  final goal = ref.watch(_goalProvider(month));
+  final budgets = ref.watch(budgetsProvider);
+
+  for (final part in [window, goal, budgets]) {
+    if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
+    if (!part.hasValue) return const AsyncLoading();
+  }
+  final summary = MonthSummary.from(
+    month: month,
+    today: ref.watch(todayProvider),
+    window: window.requireValue,
+    budgets: budgets.requireValue,
+    goal: goal.requireValue,
+  );
+  final previous = month.plus(-1);
+  return AsyncData((
+    summary: summary,
+    tips: buildTips(
+      summary,
+      window.requireValue.where((e) => previous.contains(e.day)).toList(),
+    ),
+  ));
+});

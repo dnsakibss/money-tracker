@@ -1,0 +1,48 @@
+# Money Tracker
+
+A Flutter app for Android and iOS that shows where your money goes each month
+and how much you can still spend while meeting a savings goal.
+
+- **Month:** income, spending, what is left, spending by category, and the last six months.
+- **Entries:** everything you added, by day. Tap to edit, swipe left to delete.
+- **Budgets:** a monthly limit per category, with a warning from 80%.
+- **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
+- **Settings:** a daily reminder and your own categories.
+
+Data is stored in SQLite on the phone. There is no account and no server.
+Android cloud backup is turned off. On iPhone, the app's data is part of the
+phone's normal iCloud or computer backup.
+
+## Run it
+
+Install [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or later, connect a phone, then:
+
+```sh
+flutter pub get
+flutter run
+```
+
+Building for iPhone needs a Mac with Xcode. Open `ios/Runner.xcworkspace` once
+and choose your Apple account under Signing & Capabilities.
+
+## Work on it
+
+```sh
+flutter test
+dart run build_runner build   # after changing tables in lib/data/database.dart
+flutter build apk --release
+```
+
+Release builds are signed with the key named in `android/key.properties`. Keep
+that key: Android only installs an update that is signed with the same one.
+
+| Folder | What is in it |
+|---|---|
+| `lib/data` | Database tables and queries |
+| `lib/logic` | Money, months, monthly totals and tips. No Flutter code |
+| `lib/state` | Riverpod providers that join the two for the screens |
+| `lib/screens`, `lib/widgets` | The interface |
+| `lib/services` | The daily reminder |
+
+Amounts are stored as whole paisa, and dates as plain days such as `2026-12-25`.
+When you change a table in a released app, raise `schemaVersion` and add a migration.

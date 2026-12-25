@@ -1,0 +1,237 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../logic/money.dart';
+import '../logic/summary.dart';
+
+/// Icons a category can use. The key is what the database stores.
+const categoryIcons = <String, IconData>{
+  'food': Icons.restaurant,
+  'groceries': Icons.local_grocery_store,
+  'transport': Icons.directions_bus,
+  'home': Icons.home,
+  'bills': Icons.receipt_long,
+  'phone': Icons.smartphone,
+  'health': Icons.medical_services,
+  'education': Icons.school,
+  'shopping': Icons.shopping_bag,
+  'family': Icons.people,
+  'fun': Icons.sports_esports,
+  'travel': Icons.flight,
+  'coffee': Icons.local_cafe,
+  'fitness': Icons.fitness_center,
+  'pets': Icons.pets,
+  'clothes': Icons.checkroom,
+  'charity': Icons.volunteer_activism,
+  'loan': Icons.account_balance,
+  'salary': Icons.payments,
+  'business': Icons.storefront,
+  'gift': Icons.card_giftcard,
+  'other': Icons.more_horiz,
+};
+
+IconData iconFor(String key) => categoryIcons[key] ?? Icons.more_horiz;
+
+class CategoryAvatar extends StatelessWidget {
+  const CategoryAvatar(this.icon, {super.key});
+
+  final String icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: 20,
+      backgroundColor: colors.secondaryContainer,
+      foregroundColor: colors.onSecondaryContainer,
+      child: Icon(iconFor(icon), size: 20),
+    );
+  }
+}
+
+/// Colour, icon and words for a budget, so the state never rests on colour.
+({Color color, IconData icon, String label}) budgetLook(
+  BuildContext context,
+  int spent,
+  int limit,
+) {
+  final colors = Theme.of(context).colorScheme;
+  final dark = colors.brightness == Brightness.dark;
+  final left = formatMoney((limit - spent).abs(), whole: true);
+  return switch (budgetState(spent, limit)) {
+    BudgetState.fine => (
+      color: colors.primary,
+      icon: Icons.check_circle_outline,
+      label: '$left left',
+    ),
+    BudgetState.close => (
+      color: dark ? const Color(0xFFFFB95C) : const Color(0xFF9A5B00),
+      icon: Icons.warning_amber,
+      label: 'Only $left left',
+    ),
+    BudgetState.over => (
+      color: colors.error,
+      icon: Icons.error_outline,
+      label: '$left over',
+    ),
+  };
+}
+
+/// A thin horizontal bar. [value] is clamped to 0..1.
+class AmountBar extends StatelessWidget {
+  const AmountBar({required this.value, this.color, super.key});
+
+  final double value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => LinearProgressIndicator(
+    value: value.clamp(0, 1).toDouble(),
+    minHeight: 8,
+    color: color,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+    borderRadius: BorderRadius.circular(4),
+  );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    required this.icon,
+    required this.title,
+    required this.body,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+      child: Column(
+        children: [
+          Icon(icon, size: 48, color: theme.colorScheme.primary),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lets through only what [parseMoney] can read.
+final moneyInputFormatter = FilteringTextInputFormatter.allow(
+  RegExp(r'[0-9০-৯.,]'),
+);
+
+const moneyKeyboard = TextInputType.numberWithOptions(decimal: true);
+
+/// The result of [askAmount]. A null [amount] means "remove it".
+typedef AmountAnswer = ({int? amount});
+
+/// Asks for one amount. Returns null when the user cancels.
+Future<AmountAnswer?> askAmount(
+  BuildContext context, {
+  required String title,
+  required String help,
+  int? current,
+}) => showDialog<AmountAnswer>(
+  context: context,
+  builder: (_) => _AmountDialog(title: title, help: help, current: current),
+);
+
+class _AmountDialog extends StatefulWidget {
+  const _AmountDialog({required this.title, required this.help, this.current});
+
+  final String title;
+  final String help;
+  final int? current;
+
+  @override
+  State<_AmountDialog> createState() => _AmountDialogState();
+}
+
+class _AmountDialogState extends State<_AmountDialog> {
+  late final _controller = TextEditingController(
+    text: widget.current == null ? '' : moneyInputText(widget.current!),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final amount = parseMoney(_controller.text);
+    if (amount == null) {
+      setState(() => _error = 'Enter an amount above 0');
+      return;
+    }
+    Navigator.pop<AmountAnswer>(context, (amount: amount));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.help),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: moneyKeyboard,
+          inputFormatters: [moneyInputFormatter],
+          decoration: InputDecoration(prefixText: '৳ ', errorText: _error),
+          onSubmitted: (_) => _save(),
+        ),
+      ],
+    ),
+    actions: [
+      if (widget.current != null)
+        TextButton(
+          onPressed: () => Navigator.pop<AmountAnswer>(context, (amount: null)),
+          child: const Text('Remove'),
+        ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Save')),
+    ],
+  );
+}

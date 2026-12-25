@@ -1,0 +1,149 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+/// Taps Save and waits for the database write, then for the animations.
+Future<void> save(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Save'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save'));
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> add(
+  WidgetTester tester,
+  String amount,
+  String category, {
+  bool income = false,
+}) async {
+  await tester.tap(find.text('Add'));
+  await tester.pumpAndSettle();
+  if (income) {
+    await tester.tap(find.text('Income').last);
+    await tester.pumpAndSettle();
+  }
+  await tester.enterText(find.byKey(const Key('amount')), amount);
+  await tester.tap(find.widgetWithText(ChoiceChip, category));
+  await tester.pumpAndSettle();
+  await save(tester);
+}
+
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('income and spending show what is left', (tester) async {
+    final db = await startApp(tester);
+    expect(find.text('Nothing added for December'), findsOneWidget);
+    await add(tester, '50000', 'Salary', income: true);
+    await add(tester, '1250.50', 'Food');
+    expect(find.text('৳48,749.50'), findsOneWidget);
+    expect(find.text('Food'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('the form asks for what is missing', (tester) async {
+    final db = await startApp(tester);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(find.text('Enter an amount above 0'), findsOneWidget);
+    expect(find.text('Pick a category'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('a budget warns when an entry gets close to it', (tester) async {
+    final db = await startApp(tester);
+    await openTab(tester, 'Budgets');
+    await tester.tap(find.text('Set limit').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '1000');
+    await save(tester);
+    expect(find.textContaining('budget ৳1,000'), findsOneWidget);
+
+    await add(tester, '850', 'Food');
+    expect(
+      find.text('Saved. Only ৳150 left in your Food budget.'),
+      findsOneWidget,
+    );
+    await add(tester, '200', 'Food');
+    expect(find.text('Saved. Food is ৳50 over budget.'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('an entry can be edited, swiped away and restored', (
+    tester,
+  ) async {
+    final db = await startApp(tester);
+    await add(tester, '300', 'Transport');
+    await openTab(tester, 'Entries');
+    expect(find.text('Today'), findsOneWidget);
+
+    await tester.tap(find.text('Transport'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '450');
+    await save(tester);
+    expect(find.text('৳450'), findsOneWidget);
+
+    await tester.drag(find.text('Transport'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('৳450'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('৳450'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('a savings goal gives a daily amount', (tester) async {
+    final db = await startApp(tester);
+    await add(tester, '30000', 'Salary', income: true);
+    await openTab(tester, 'Savings');
+    await tester.tap(find.text('Set a goal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '10000');
+    await save(tester);
+    // 20,000 over the 10 days from 22 to 31 December.
+    expect(find.text('৳2,000 a day'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('months are kept apart', (tester) async {
+    final db = await startApp(tester);
+    await add(tester, '300', 'Food');
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing added for November'), findsOneWidget);
+    // Adding while looking at November puts the entry in November.
+    await add(tester, '700', 'Rent');
+    expect(find.text('Rent'), findsOneWidget);
+    expect(find.text('৳700'), findsWidgets);
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rent'), findsNothing);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('the reminder turns on only with permission', (tester) async {
+    final reminders = FakeReminders()..allowed = false;
+    final db = await startApp(tester, reminders: reminders);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    reminders.allowed = true;
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(reminders.scheduled, (21, 0));
+    await stopApp(tester, db);
+  });
+}
