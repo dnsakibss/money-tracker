@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/month.dart';
 import '../services/browser.dart';
+import '../state/cloud.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
@@ -45,6 +46,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _refreshToday() {
+    ref.read(cloudProvider.notifier).sync();
     final wasCurrent =
         ref.read(selectedMonthProvider) == Month.of(ref.read(todayProvider));
     ref.read(todayProvider.notifier).refresh();
@@ -102,6 +104,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Starts syncing when the app opens, if someone is signed in.
+    ref.listen(cloudProvider, (_, _) {});
     final view = ref.watch(monthViewProvider);
     ref.listen(selectedMonthProvider, (before, now) {
       _from = before == null || now.compareTo(before) >= 0 ? 1 : -1;

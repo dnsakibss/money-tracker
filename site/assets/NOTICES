@@ -2268,6 +2268,7 @@ limitations under the License.
 --------------------------------------------------------------------------------
 cross_file
 cupertino_ui
+google_sign_in_android
 listen
 material_ui
 path_provider
@@ -6056,6 +6057,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 flutter_lints
+google_sign_in_platform_interface
 plugin_platform_interface
 xdg_directories
 

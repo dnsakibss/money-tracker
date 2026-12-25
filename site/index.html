@@ -15,6 +15,12 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
   <script>
+    // Google sends people back with the answer after a # in the address. Take it
+    // out before the app reads the address as a page of its own.
+    if (/^#(.*&)?(id_token|error)=/.test(location.hash)) {
+      sessionStorage.setItem('money-tracker-google-answer', location.hash.slice(1));
+      history.replaceState(null, '', location.pathname);
+    }
     // The theme picked in the app, so the page doesn't flash the other colour.
     const theme = localStorage.getItem('money-tracker-theme');
     if (theme) document.documentElement.dataset.theme = theme;

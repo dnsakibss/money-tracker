@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- allowBackup is off so that spending data stays on this phone. -->
+    <!-- allowBackup is off so that Google doesn't copy the database, and the sign-in in it, to a
+         cloud backup that the app doesn't control. -->
     <application
         android:allowBackup="false"
         android:label="Money Tracker"

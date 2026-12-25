@@ -28,7 +28,7 @@ class Backup {
   });
 
   static const _app = 'money_tracker';
-  static const _version = 1;
+  static const _version = 2;
   static const _day = DayConverter();
 
   final DateTime createdAt;
@@ -56,6 +56,7 @@ class Backup {
         for (final c in categories)
           {
             'id': c.id,
+            'uid': c.uid,
             'name': c.name,
             'icon': c.icon,
             'kind': c.kind.name,
@@ -66,6 +67,7 @@ class Backup {
         for (final e in entries)
           {
             'id': e.id,
+            'uid': e.uid,
             'paisa': e.amount,
             'category': e.categoryId,
             'day': _day.toSql(e.day),
@@ -109,6 +111,12 @@ class Backup {
           for (final c in _rows(json, 'categories'))
             Category(
               id: c['id']! as int,
+              // Version 1 had no uid, and its built-in categories were 1 to 16.
+              uid: version >= 2
+                  ? c['uid']! as String
+                  : (c['id']! as int) <= 16
+                  ? 'default-${c['id']}'
+                  : newUid(),
               name: c['name']! as String,
               icon: c['icon']! as String,
               kind: EntryKind.values.byName(c['kind']! as String),
@@ -119,6 +127,7 @@ class Backup {
           for (final e in _rows(json, 'entries'))
             Entry(
               id: e['id']! as int,
+              uid: version >= 2 ? e['uid']! as String : newUid(),
               amount: _amount(e['paisa'], min: 1),
               categoryId: e['category']! as int,
               day: _parseDay(e['day']! as String),
@@ -187,6 +196,8 @@ class Backup {
     final ok =
         categories.isNotEmpty &&
         ids.length == categories.length &&
+        {for (final c in categories) c.uid}.length == categories.length &&
+        {for (final e in entries) e.uid}.length == entries.length &&
         categories.every((c) => c.name.isNotEmpty && c.name.length <= 40) &&
         {for (final e in entries) e.id}.length == entries.length &&
         entries.every((e) => ids.contains(e.categoryId)) &&
@@ -198,19 +209,12 @@ class Backup {
 
   /// Replaces everything in [db] with this backup. If any part fails, nothing
   /// changes.
-  Future<void> restoreTo(AppDatabase db) => db.transaction(() async {
-    await db.delete(db.entries).go();
-    await db.delete(db.budgets).go();
-    await db.delete(db.savingsGoals).go();
-    await db.delete(db.categories).go();
-    await db.batch((b) {
-      b
-        ..insertAll(db.categories, categories)
-        ..insertAll(db.entries, entries)
-        ..insertAll(db.budgets, budgets)
-        ..insertAll(db.savingsGoals, goals);
-    });
-  });
+  Future<void> restoreTo(AppDatabase db) => db.replaceAll(
+    newCategories: categories,
+    newEntries: entries,
+    newBudgets: budgets,
+    newGoals: goals,
+  );
 
   /// All entries as a table for Excel or Google Sheets, oldest first.
   Uint8List toCsv() {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import 'account_section.dart';
 import 'data_section.dart';
 
 const _reminderKey = 'reminder';
@@ -104,6 +105,7 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+          const AccountSection(),
           const DataSection(),
           ...section('Spending categories', EntryKind.expense),
           ...section('Income categories', EntryKind.income),

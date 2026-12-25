@@ -1,6 +1,6 @@
 // Saves the whole app on the phone so it opens without internet.
 // tool/build_web.sh fills in the version and the file list.
-const CACHE = 'money-tracker-cf42667c1370';
+const CACHE = 'money-tracker-fc9401296a77';
 const FILES = ["./", "assets/AssetManifest.bin", "assets/AssetManifest.bin.json", "assets/FontManifest.json", "assets/NOTICES", "assets/assets/fonts/NotoSansBengali.ttf", "assets/assets/fonts/Roboto-Bold.ttf", "assets/assets/fonts/Roboto-Medium.ttf", "assets/assets/fonts/Roboto-Regular.ttf", "assets/fonts/MaterialIcons-Regular.otf", "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf", "assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js", "assets/packages/material_ui/shaders/ink_sparkle.frag", "assets/shaders/ink_sparkle.frag", "assets/shaders/stretch_effect.frag", "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm", "drift_worker.js", "favicon.png", "flutter.js", "flutter_bootstrap.js", "icons/Icon-192.png", "icons/Icon-512.png", "icons/Icon-maskable-192.png", "icons/Icon-maskable-512.png", "icons/apple-touch-icon.png", "main.dart.js", "manifest.json", "sqlite3.wasm", "version.json"];
 
 self.addEventListener('install', (event) => {

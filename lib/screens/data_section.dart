@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/backup.dart';
 import '../data/database.dart';
+import '../state/cloud.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 
@@ -129,11 +130,14 @@ class _DataSectionState extends ConsumerState<DataSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionTitle('Your data'),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Entries are kept only on this phone. Save a backup somewhere '
-            'else, such as Google Drive, in case you lose it.',
+            ref.watch(cloudProvider).account == null
+                ? 'Entries are kept only on this phone. Save a backup somewhere '
+                      'else, such as Google Drive, in case you lose it.'
+                : 'Your entries are also in your account. A backup file is an '
+                      'extra copy that you keep yourself.',
           ),
         ),
         tile(

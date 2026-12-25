@@ -7,6 +7,7 @@ import 'package:money_tracker/logic/tips.dart';
 
 const food = Category(
   id: 1,
+  uid: 'food',
   name: 'Food',
   icon: 'food',
   kind: EntryKind.expense,
@@ -14,6 +15,7 @@ const food = Category(
 );
 const rent = Category(
   id: 2,
+  uid: 'rent',
   name: 'Rent',
   icon: 'home',
   kind: EntryKind.expense,
@@ -21,6 +23,7 @@ const rent = Category(
 );
 const salary = Category(
   id: 3,
+  uid: 'salary',
   name: 'Salary',
   icon: 'salary',
   kind: EntryKind.income,
@@ -31,6 +34,7 @@ int _id = 0;
 EntryItem item(Category c, num taka, DateTime day) => EntryItem(
   Entry(
     id: _id++,
+    uid: '$_id',
     amount: (taka * 100).round(),
     categoryId: c.id,
     day: day,

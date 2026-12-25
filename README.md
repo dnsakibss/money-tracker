@@ -10,7 +10,9 @@ and how much you can still spend while meeting a savings goal.
 - **Theme:** a button at the top switches between white and black.
 - **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
 
-Data is stored in SQLite on the phone. There is no account and no server.
+Data is stored in SQLite on the phone, and the app works without internet or an
+account. People who sign in with Google or an email also get their entries saved
+online in Firebase and kept the same on all their phones. See [Accounts](#accounts).
 Android cloud backup is turned off. Settings can save a backup file wherever
 you choose, restore from one, and export all entries as CSV. On iPhone, the app's data is part of the
 phone's normal iCloud or computer backup.
@@ -44,6 +46,27 @@ storage. There is no daily reminder in the web app.
 `web/sqlite3.wasm` and `web/drift_worker.js` come from the `sqlite3` 3.9.4 and
 `drift` 2.36.0 releases. Replace them when you upgrade those packages.
 
+## Accounts
+
+The app talks to Firebase Authentication and Cloud Firestore over their REST
+APIs. `lib/cloud/config.dart` names the Firebase project. While it is empty, the
+account section in Settings is hidden.
+
+- Each category, entry, budget and goal is one document at
+  `users/{userId}/records/{recordId}`. `firestore.rules` lets only its owner open it.
+  Publish that file in the Firebase console after changing it.
+- The phone's database stays the one the app uses. A sync takes over what other
+  phones changed, then uploads what this one changed. The newest change wins.
+- Signing out uploads what is left, then empties the app on that phone.
+
+`test/firebase_test.dart` checks sign-in, syncing and the rules against a local
+Firebase. It needs Java and the Firebase command line tool:
+
+```sh
+firebase emulators:exec --project demo-money --only auth,firestore \
+  "FIREBASE_EMULATOR=127.0.0.1 flutter test test/firebase_test.dart"
+```
+
 ## Work on it
 
 ```sh
@@ -59,6 +82,7 @@ that key: Android only installs an update that is signed with the same one.
 |---|---|
 | `lib/data` | Database tables and queries |
 | `lib/logic` | Money, months, monthly totals and tips. No Flutter code |
+| `lib/cloud` | Accounts and syncing |
 | `lib/state` | Riverpod providers that join the two for the screens |
 | `lib/screens`, `lib/widgets` | The interface |
 | `lib/services` | The daily reminder, and saving and opening files |

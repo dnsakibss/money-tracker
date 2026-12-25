@@ -87,7 +87,7 @@ void main() {
       'same entry twice': changed(
         (j) => (j['entries'] as List).add(j['entries'][0]),
       ),
-      'newer version': changed((j) => j['version'] = 2),
+      'newer version': changed((j) => j['version'] = 3),
     };
     for (final MapEntry(:key, :value) in bad.entries) {
       expect(

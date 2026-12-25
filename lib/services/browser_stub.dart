@@ -11,3 +11,7 @@ Future<bool?> shareFile(String name, String mimeType, Uint8List bytes) async =>
 String? get themeAtStart => null;
 
 void saveThemeForStart(String theme) {}
+
+void openGoogleSignIn(String clientId) => throw UnsupportedError('Web only');
+
+String? takeGoogleAnswer() => null;

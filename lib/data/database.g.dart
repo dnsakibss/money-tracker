@@ -22,6 +22,17 @@ class $CategoriesTable extends Categories
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: newUid,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -69,7 +80,7 @@ class $CategoriesTable extends Categories
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, icon, kind, archived];
+  List<GeneratedColumn> get $columns => [id, uid, name, icon, kind, archived];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -84,6 +95,12 @@ class $CategoriesTable extends Categories
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -120,6 +137,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -152,6 +173,9 @@ class $CategoriesTable extends Categories
 
 class Category extends DataClass implements Insertable<Category> {
   final int id;
+
+  /// The same on every phone. The built-in ones are `default-1` and so on.
+  final String uid;
   final String name;
   final String icon;
   final EntryKind kind;
@@ -160,6 +184,7 @@ class Category extends DataClass implements Insertable<Category> {
   final bool archived;
   const Category({
     required this.id,
+    required this.uid,
     required this.name,
     required this.icon,
     required this.kind,
@@ -169,6 +194,7 @@ class Category extends DataClass implements Insertable<Category> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['uid'] = Variable<String>(uid);
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
     {
@@ -181,6 +207,7 @@ class Category extends DataClass implements Insertable<Category> {
   CategoriesCompanion toCompanion(bool nullToAbsent) {
     return CategoriesCompanion(
       id: Value(id),
+      uid: Value(uid),
       name: Value(name),
       icon: Value(icon),
       kind: Value(kind),
@@ -195,6 +222,7 @@ class Category extends DataClass implements Insertable<Category> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Category(
       id: serializer.fromJson<int>(json['id']),
+      uid: serializer.fromJson<String>(json['uid']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       kind: $CategoriesTable.$converterkind.fromJson(
@@ -208,6 +236,7 @@ class Category extends DataClass implements Insertable<Category> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'uid': serializer.toJson<String>(uid),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'kind': serializer.toJson<int>(
@@ -219,12 +248,14 @@ class Category extends DataClass implements Insertable<Category> {
 
   Category copyWith({
     int? id,
+    String? uid,
     String? name,
     String? icon,
     EntryKind? kind,
     bool? archived,
   }) => Category(
     id: id ?? this.id,
+    uid: uid ?? this.uid,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     kind: kind ?? this.kind,
@@ -233,6 +264,7 @@ class Category extends DataClass implements Insertable<Category> {
   Category copyWithCompanion(CategoriesCompanion data) {
     return Category(
       id: data.id.present ? data.id.value : this.id,
+      uid: data.uid.present ? data.uid.value : this.uid,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       kind: data.kind.present ? data.kind.value : this.kind,
@@ -244,6 +276,7 @@ class Category extends DataClass implements Insertable<Category> {
   String toString() {
     return (StringBuffer('Category(')
           ..write('id: $id, ')
+          ..write('uid: $uid, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('kind: $kind, ')
@@ -253,12 +286,13 @@ class Category extends DataClass implements Insertable<Category> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, icon, kind, archived);
+  int get hashCode => Object.hash(id, uid, name, icon, kind, archived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Category &&
           other.id == this.id &&
+          other.uid == this.uid &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.kind == this.kind &&
@@ -267,12 +301,14 @@ class Category extends DataClass implements Insertable<Category> {
 
 class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<int> id;
+  final Value<String> uid;
   final Value<String> name;
   final Value<String> icon;
   final Value<EntryKind> kind;
   final Value<bool> archived;
   const CategoriesCompanion({
     this.id = const Value.absent(),
+    this.uid = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.kind = const Value.absent(),
@@ -280,6 +316,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
+    this.uid = const Value.absent(),
     required String name,
     required String icon,
     required EntryKind kind,
@@ -289,6 +326,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
        kind = Value(kind);
   static Insertable<Category> custom({
     Expression<int>? id,
+    Expression<String>? uid,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? kind,
@@ -296,6 +334,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (uid != null) 'uid': uid,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (kind != null) 'kind': kind,
@@ -305,6 +344,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
 
   CategoriesCompanion copyWith({
     Value<int>? id,
+    Value<String>? uid,
     Value<String>? name,
     Value<String>? icon,
     Value<EntryKind>? kind,
@@ -312,6 +352,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
+      uid: uid ?? this.uid,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       kind: kind ?? this.kind,
@@ -324,6 +365,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -346,6 +390,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   String toString() {
     return (StringBuffer('CategoriesCompanion(')
           ..write('id: $id, ')
+          ..write('uid: $uid, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('kind: $kind, ')
@@ -372,6 +417,17 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
     ),
+  );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: newUid,
   );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
@@ -417,7 +473,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     defaultValue: const Constant(''),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, amount, categoryId, day, note];
+  List<GeneratedColumn> get $columns => [
+    id,
+    uid,
+    amount,
+    categoryId,
+    day,
+    note,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -432,6 +495,12 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
     }
     if (data.containsKey('amount')) {
       context.handle(
@@ -468,6 +537,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount'],
@@ -499,12 +572,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
 
 class Entry extends DataClass implements Insertable<Entry> {
   final int id;
+  final String uid;
   final int amount;
   final int categoryId;
   final DateTime day;
   final String note;
   const Entry({
     required this.id,
+    required this.uid,
     required this.amount,
     required this.categoryId,
     required this.day,
@@ -514,6 +589,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['uid'] = Variable<String>(uid);
     map['amount'] = Variable<int>(amount);
     map['category_id'] = Variable<int>(categoryId);
     {
@@ -526,6 +602,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   EntriesCompanion toCompanion(bool nullToAbsent) {
     return EntriesCompanion(
       id: Value(id),
+      uid: Value(uid),
       amount: Value(amount),
       categoryId: Value(categoryId),
       day: Value(day),
@@ -540,6 +617,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Entry(
       id: serializer.fromJson<int>(json['id']),
+      uid: serializer.fromJson<String>(json['uid']),
       amount: serializer.fromJson<int>(json['amount']),
       categoryId: serializer.fromJson<int>(json['categoryId']),
       day: serializer.fromJson<DateTime>(json['day']),
@@ -551,6 +629,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'uid': serializer.toJson<String>(uid),
       'amount': serializer.toJson<int>(amount),
       'categoryId': serializer.toJson<int>(categoryId),
       'day': serializer.toJson<DateTime>(day),
@@ -560,12 +639,14 @@ class Entry extends DataClass implements Insertable<Entry> {
 
   Entry copyWith({
     int? id,
+    String? uid,
     int? amount,
     int? categoryId,
     DateTime? day,
     String? note,
   }) => Entry(
     id: id ?? this.id,
+    uid: uid ?? this.uid,
     amount: amount ?? this.amount,
     categoryId: categoryId ?? this.categoryId,
     day: day ?? this.day,
@@ -574,6 +655,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
       id: data.id.present ? data.id.value : this.id,
+      uid: data.uid.present ? data.uid.value : this.uid,
       amount: data.amount.present ? data.amount.value : this.amount,
       categoryId: data.categoryId.present
           ? data.categoryId.value
@@ -587,6 +669,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   String toString() {
     return (StringBuffer('Entry(')
           ..write('id: $id, ')
+          ..write('uid: $uid, ')
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('day: $day, ')
@@ -596,12 +679,13 @@ class Entry extends DataClass implements Insertable<Entry> {
   }
 
   @override
-  int get hashCode => Object.hash(id, amount, categoryId, day, note);
+  int get hashCode => Object.hash(id, uid, amount, categoryId, day, note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Entry &&
           other.id == this.id &&
+          other.uid == this.uid &&
           other.amount == this.amount &&
           other.categoryId == this.categoryId &&
           other.day == this.day &&
@@ -610,12 +694,14 @@ class Entry extends DataClass implements Insertable<Entry> {
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<int> id;
+  final Value<String> uid;
   final Value<int> amount;
   final Value<int> categoryId;
   final Value<DateTime> day;
   final Value<String> note;
   const EntriesCompanion({
     this.id = const Value.absent(),
+    this.uid = const Value.absent(),
     this.amount = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.day = const Value.absent(),
@@ -623,6 +709,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   });
   EntriesCompanion.insert({
     this.id = const Value.absent(),
+    this.uid = const Value.absent(),
     required int amount,
     required int categoryId,
     required DateTime day,
@@ -632,6 +719,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
        day = Value(day);
   static Insertable<Entry> custom({
     Expression<int>? id,
+    Expression<String>? uid,
     Expression<int>? amount,
     Expression<int>? categoryId,
     Expression<String>? day,
@@ -639,6 +727,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (uid != null) 'uid': uid,
       if (amount != null) 'amount': amount,
       if (categoryId != null) 'category_id': categoryId,
       if (day != null) 'day': day,
@@ -648,6 +737,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
 
   EntriesCompanion copyWith({
     Value<int>? id,
+    Value<String>? uid,
     Value<int>? amount,
     Value<int>? categoryId,
     Value<DateTime>? day,
@@ -655,6 +745,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   }) {
     return EntriesCompanion(
       id: id ?? this.id,
+      uid: uid ?? this.uid,
       amount: amount ?? this.amount,
       categoryId: categoryId ?? this.categoryId,
       day: day ?? this.day,
@@ -667,6 +758,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
     }
     if (amount.present) {
       map['amount'] = Variable<int>(amount.value);
@@ -689,6 +783,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   String toString() {
     return (StringBuffer('EntriesCompanion(')
           ..write('id: $id, ')
+          ..write('uid: $uid, ')
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('day: $day, ')
@@ -1313,6 +1408,321 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $SyncStatesTable extends SyncStates
+    with TableInfo<$SyncStatesTable, SyncState> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, updatedAt, dirty, deleted];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncState> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dirtyMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncState map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncState(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStatesTable createAlias(String alias) {
+    return $SyncStatesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncState extends DataClass implements Insertable<SyncState> {
+  /// See [CloudRecord.id].
+  final String id;
+  final int updatedAt;
+  final bool dirty;
+  final bool deleted;
+  const SyncState({
+    required this.id,
+    required this.updatedAt,
+    required this.dirty,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['dirty'] = Variable<bool>(dirty);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  SyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return SyncStatesCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      dirty: Value(dirty),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory SyncState.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncState(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  SyncState copyWith({
+    String? id,
+    int? updatedAt,
+    bool? dirty,
+    bool? deleted,
+  }) => SyncState(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    dirty: dirty ?? this.dirty,
+    deleted: deleted ?? this.deleted,
+  );
+  SyncState copyWithCompanion(SyncStatesCompanion data) {
+    return SyncState(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncState(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, updatedAt, dirty, deleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncState &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.dirty == this.dirty &&
+          other.deleted == this.deleted);
+}
+
+class SyncStatesCompanion extends UpdateCompanion<SyncState> {
+  final Value<String> id;
+  final Value<int> updatedAt;
+  final Value<bool> dirty;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const SyncStatesCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStatesCompanion.insert({
+    required String id,
+    required int updatedAt,
+    required bool dirty,
+    required bool deleted,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       dirty = Value(dirty),
+       deleted = Value(deleted);
+  static Insertable<SyncState> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? dirty,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStatesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? updatedAt,
+    Value<bool>? dirty,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return SyncStatesCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      dirty: dirty ?? this.dirty,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStatesCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1321,6 +1731,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $SavingsGoalsTable savingsGoals = $SavingsGoalsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final Index entriesDay = Index(
     'entries_day',
     'CREATE INDEX entries_day ON entries (day)',
@@ -1335,12 +1746,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     budgets,
     savingsGoals,
     settings,
+    syncStates,
     entriesDay,
   ];
 }
 
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
+  Value<String> uid,
   required String name,
   required String icon,
   required EntryKind kind,
@@ -1348,6 +1761,7 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
 });
 typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
+  Value<String> uid,
   Value<String> name,
   Value<String> icon,
   Value<EntryKind> kind,
@@ -1408,6 +1822,11 @@ class $$CategoriesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1497,6 +1916,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -1529,6 +1953,9 @@ class $$CategoriesTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -1622,12 +2049,14 @@ class $$CategoriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> uid = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<EntryKind> kind = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
+                uid: uid,
                 name: name,
                 icon: icon,
                 kind: kind,
@@ -1636,12 +2065,14 @@ class $$CategoriesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> uid = const Value.absent(),
                 required String name,
                 required String icon,
                 required EntryKind kind,
                 Value<bool> archived = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
+                uid: uid,
                 name: name,
                 icon: icon,
                 kind: kind,
@@ -1729,6 +2160,7 @@ typedef $$CategoriesTableProcessedTableManager =
     >;
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<int> id,
+  Value<String> uid,
   required int amount,
   required int categoryId,
   required DateTime day,
@@ -1736,6 +2168,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<int> id,
+  Value<String> uid,
   Value<int> amount,
   Value<int> categoryId,
   Value<DateTime> day,
@@ -1775,6 +2208,11 @@ class $$EntriesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1832,6 +2270,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get amount => $composableBuilder(
     column: $table.amount,
     builder: (column) => ColumnOrderings(column),
@@ -1882,6 +2325,9 @@ class $$EntriesTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   GeneratedColumn<int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
@@ -1945,12 +2391,14 @@ class $$EntriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> uid = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<int> categoryId = const Value.absent(),
                 Value<DateTime> day = const Value.absent(),
                 Value<String> note = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
+                uid: uid,
                 amount: amount,
                 categoryId: categoryId,
                 day: day,
@@ -1959,12 +2407,14 @@ class $$EntriesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> uid = const Value.absent(),
                 required int amount,
                 required int categoryId,
                 required DateTime day,
                 Value<String> note = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
+                uid: uid,
                 amount: amount,
                 categoryId: categoryId,
                 day: day,
@@ -2563,6 +3013,191 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$SyncStatesTableCreateCompanionBuilder = SyncStatesCompanion Function({
+  required String id,
+  required int updatedAt,
+  required bool dirty,
+  required bool deleted,
+  Value<int> rowid,
+});
+typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
+  Value<String> id,
+  Value<int> updatedAt,
+  Value<bool> dirty,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$SyncStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$SyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStatesTable,
+          SyncState,
+          $$SyncStatesTableFilterComposer,
+          $$SyncStatesTableOrderingComposer,
+          $$SyncStatesTableAnnotationComposer,
+          $$SyncStatesTableCreateCompanionBuilder,
+          $$SyncStatesTableUpdateCompanionBuilder,
+          (
+            SyncState,
+            BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>,
+          ),
+          SyncState,
+          PrefetchHooks Function()
+        > {
+  $$SyncStatesTableTableManager(_$AppDatabase db, $SyncStatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                dirty: dirty,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int updatedAt,
+                required bool dirty,
+                required bool deleted,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                dirty: dirty,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncStatesTable, SyncState>(table),
+                  BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStatesTable,
+      SyncState,
+      $$SyncStatesTableFilterComposer,
+      $$SyncStatesTableOrderingComposer,
+      $$SyncStatesTableAnnotationComposer,
+      $$SyncStatesTableCreateCompanionBuilder,
+      $$SyncStatesTableUpdateCompanionBuilder,
+      (SyncState, BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState>),
+      SyncState,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2577,4 +3212,6 @@ class $AppDatabaseManager {
       $$SavingsGoalsTableTableManager(_db, _db.savingsGoals);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$SyncStatesTableTableManager get syncStates =>
+      $$SyncStatesTableTableManager(_db, _db.syncStates);
 }

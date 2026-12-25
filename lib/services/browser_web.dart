@@ -1,8 +1,13 @@
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
+
+import '../cloud/auth.dart';
+import '../cloud/config.dart';
+import '../data/database.dart' show newUid;
 
 bool get _isIos {
   final nav = web.window.navigator;
@@ -58,4 +63,63 @@ String? get themeAtStart => web.window.localStorage.getItem(_themeKey);
 void saveThemeForStart(String theme) {
   web.window.localStorage.setItem(_themeKey, theme);
   web.document.documentElement?.setAttribute('data-theme', theme);
+}
+
+const _googleKey = 'money-tracker-google';
+const _answerKey = 'money-tracker-google-answer';
+
+/// Opens Google's sign-in page in place of the app. A pop-up would be simpler,
+/// but iPhones block those for apps on the Home Screen.
+void openGoogleSignIn(String clientId) {
+  final state = newUid();
+  final nonce = newUid();
+  web.window.localStorage.setItem(_googleKey, '$state $nonce');
+  web.window.location.href = Uri.https(
+    'accounts.google.com',
+    '/o/oauth2/v2/auth',
+    {
+      'client_id': clientId,
+      'redirect_uri': Uri.parse(web.document.baseURI)
+          .replace(query: '')
+          .removeFragment()
+          .toString()
+          .replaceAll('?', ''),
+      'response_type': 'id_token',
+      'scope': 'openid email',
+      'prompt': 'select_account',
+      'state': state,
+      'nonce': nonce,
+    },
+  ).toString();
+}
+
+/// Reads the answer that web/index.html took from the address. It is used only
+/// if it belongs to the sign-in that this browser started.
+String? takeGoogleAnswer() {
+  final local = web.window.localStorage;
+  final session = web.window.sessionStorage;
+  final answer = session.getItem(_answerKey);
+  if (answer == null) return null;
+  final expected = local.getItem(_googleKey)?.split(' ');
+  session.removeItem(_answerKey);
+  local.removeItem(_googleKey);
+  final values = Uri.splitQueryString(answer);
+  if (values['error'] == 'access_denied') return null;
+  final token = values['id_token'];
+  if (token != null &&
+      expected != null &&
+      values['state'] == expected[0] &&
+      _nonce(token) == expected[1]) {
+    return token;
+  }
+  throw const CloudException('Google sign-in did not work. Try again.');
+}
+
+Object? _nonce(String token) {
+  try {
+    final payload = base64Url.decode(base64Url.normalize(token.split('.')[1]));
+    return jsonObject(payload)['nonce'];
+  } catch (_) {
+    return null;
+  }
 }
