@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the web app into build/web, ready to upload to any static host.
+# Builds the web app and copies it to site/, which Vercel publishes as it is.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
@@ -25,3 +25,5 @@ sw = root / 'sw.js'
 sw.write_text(sw.read_text().replace('__VERSION__', digest.hexdigest()[:12]).replace('__FILES__', json.dumps(['./'] + keep)))
 print(len(keep), 'files,', sum((root / f).stat().st_size for f in keep) // 1024, 'KB saved for offline use')
 PY
+rm -rf site
+cp -r build/web site

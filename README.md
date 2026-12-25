@@ -32,7 +32,10 @@ and choose your Apple account under Signing & Capabilities.
 tool/build_web.sh
 ```
 
-This fills `build/web`, which any static host with HTTPS can serve from any folder.
+This fills `site`, which is committed. Vercel publishes that folder as it is
+(`vercel.json`), because it can't build Flutter apps itself. Run the script and
+commit `site` after changing the app. Keep the same web address: entries are tied to it.
+
 On an iPhone, open the address in Safari, tap Share, then Add to Home Screen, and
 use the app from there. It works offline, and entries stay in that phone's browser
 storage. There is no daily reminder in the web app.
