@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,14 +76,16 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: const Text('Daily reminder'),
-            subtitle: const Text('A nudge to add what you spent today'),
-            value: time != null,
-            onChanged: (on) =>
-                _setReminder(context, ref, on ? _defaultTime : null),
-          ),
+          // Browsers can't show a reminder at a set time while closed.
+          if (!kIsWeb)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: const Text('Daily reminder'),
+              subtitle: const Text('A nudge to add what you spent today'),
+              value: time != null,
+              onChanged: (on) =>
+                  _setReminder(context, ref, on ? _defaultTime : null),
+            ),
           if (time != null)
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),

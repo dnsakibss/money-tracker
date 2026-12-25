@@ -102,10 +102,26 @@ const _defaultCategories = [
   ('Other income', 'other', EntryKind.income),
 ];
 
+QueryExecutor _open() => driftDatabase(
+  name: 'money_tracker',
+  web: DriftWebOptions(
+    sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+    driftWorker: Uri.parse('drift_worker.js'),
+    onResult: (result) {
+      // Better to stop than to take entries that vanish when the tab closes.
+      if (result.chosenImplementation == WasmStorageImplementation.inMemory) {
+        throw StateError(
+          'This browser cannot save entries. '
+          'Private browsing may be on, or the browser may be too old.',
+        );
+      }
+    },
+  ),
+);
+
 @DriftDatabase(tables: [Categories, Entries, Budgets, SavingsGoals, Settings])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'money_tracker'));
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
   int get schemaVersion => 1;

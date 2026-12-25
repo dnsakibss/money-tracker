@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/month.dart';
+import '../services/browser.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import 'budgets_tab.dart';
@@ -46,6 +47,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
+  Widget _body(AsyncValue<MonthView> view) => view.when(
+    loading: () => const SizedBox.shrink(),
+    error: (error, _) => EmptyState(
+      icon: Icons.error_outline,
+      title: 'Your data could not be opened',
+      body: 'Close the app and open it again.\n\n$error',
+    ),
+    data: (v) => switch (_tab) {
+      0 => MonthTab(summary: v.summary, tips: v.tips),
+      1 => EntriesTab(entries: v.summary.entries),
+      2 => BudgetsTab(summary: v.summary),
+      _ => SavingsTab(summary: v.summary, tips: v.tips),
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(monthViewProvider);
@@ -64,19 +80,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
         ],
       ),
-      body: view.when(
-        loading: () => const SizedBox.shrink(),
-        error: (error, _) => EmptyState(
-          icon: Icons.error_outline,
-          title: 'Your data could not be opened',
-          body: 'Close the app and open it again.\n\n$error',
-        ),
-        data: (v) => switch (_tab) {
-          0 => MonthTab(summary: v.summary, tips: v.tips),
-          1 => EntriesTab(entries: v.summary.entries),
-          2 => BudgetsTab(summary: v.summary),
-          _ => SavingsTab(summary: v.summary, tips: v.tips),
-        },
+      body: Column(
+        children: [
+          if (needsHomeScreen) const _HomeScreenNotice(),
+          Expanded(child: _body(view)),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showEntrySheet(context),
@@ -104,6 +112,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             label: 'Savings',
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeScreenNotice extends StatelessWidget {
+  const _HomeScreenNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: colors.tertiaryContainer,
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        'Before you add anything, tap Share in Safari, then "Add to Home '
+        'Screen", and open the app from there. Entries you add in this tab '
+        'do not move with it.',
+        style: TextStyle(color: colors.onTertiaryContainer),
       ),
     );
   }

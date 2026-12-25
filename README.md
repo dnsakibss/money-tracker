@@ -26,6 +26,20 @@ flutter run
 Building for iPhone needs a Mac with Xcode. Open `ios/Runner.xcworkspace` once
 and choose your Apple account under Signing & Capabilities.
 
+## Web app
+
+```sh
+tool/build_web.sh
+```
+
+This fills `build/web`, which any static host with HTTPS can serve from any folder.
+On an iPhone, open the address in Safari, tap Share, then Add to Home Screen, and
+use the app from there. It works offline, and entries stay in that phone's browser
+storage. There is no daily reminder in the web app.
+
+`web/sqlite3.wasm` and `web/drift_worker.js` come from the `sqlite3` 3.9.4 and
+`drift` 2.36.0 releases. Replace them when you upgrade those packages.
+
 ## Work on it
 
 ```sh

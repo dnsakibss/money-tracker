@@ -22,8 +22,10 @@ ThemeData _theme(Brightness brightness) {
   );
   return ThemeData(
     colorScheme: colors,
+    // Bundled, so the web app doesn't fetch fonts from the internet.
+    fontFamily: 'Roboto',
     // Roboto has no taka sign, so name a font that does.
-    fontFamilyFallback: const ['Noto Sans Bengali', 'Bangla Sangam MN'],
+    fontFamilyFallback: const ['Noto Sans Bengali'],
     scaffoldBackgroundColor: colors.surface,
     cardTheme: CardThemeData(
       elevation: 0,
