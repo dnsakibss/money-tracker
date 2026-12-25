@@ -53,6 +53,7 @@ Future<AppDatabase> startApp(
   WidgetTester tester, {
   FakeReminders? reminders,
   FakeFiles? files,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(1080, 2280);
   tester.view.devicePixelRatio = 2.75;
@@ -71,7 +72,7 @@ Future<AppDatabase> startApp(
       child: const MoneyTrackerApp(),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
   return db;
 }
 

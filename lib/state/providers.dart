@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../data/database.dart';
 import '../logic/month.dart';
 import '../logic/summary.dart';
 import '../logic/tips.dart';
+import '../services/browser.dart';
 import '../services/reminders.dart';
 import '../services/user_files.dart';
 
@@ -51,6 +53,18 @@ final budgetsProvider = StreamProvider<Map<int, int>>(
 final settingsProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(databaseProvider).watchSettings(),
 );
+
+const themeKey = 'theme';
+
+/// The phone's own theme until the user picks one with the theme button.
+final themeModeProvider = Provider<ThemeMode>((ref) {
+  final saved = ref.watch(settingsProvider).value?[themeKey] ?? themeAtStart;
+  return switch (saved) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+});
 
 final _goalProvider = StreamProvider.autoDispose.family<int, Month>(
   (ref, month) => ref.watch(databaseProvider).watchGoal(month),

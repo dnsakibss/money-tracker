@@ -28,6 +28,7 @@ class EntriesTab extends ConsumerWidget {
     }
     final today = ref.watch(todayProvider);
     return ListView.builder(
+      primary: false,
       padding: tabPadding,
       itemCount: entries.length,
       itemBuilder: (context, i) {

@@ -6,6 +6,7 @@ import '../logic/summary.dart';
 import '../logic/tips.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import '../widgets/tip_card.dart';
 import 'month_tab.dart' show tabPadding;
 
@@ -34,6 +35,7 @@ class SavingsTab extends ConsumerWidget {
     }
 
     return ListView(
+      primary: false,
       padding: tabPadding,
       children: [
         _GoalCard(summary, onEdit: edit),
@@ -47,7 +49,7 @@ class SavingsTab extends ConsumerWidget {
         for (final tip in tips)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: TipCard(tip),
+            child: Lively(child: TipCard(tip)),
           ),
       ],
     );

@@ -5,6 +5,8 @@ import '../logic/month.dart';
 import '../services/browser.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
+import '../widgets/theme_button.dart';
 import 'budgets_tab.dart';
 import 'entries_tab.dart';
 import 'entry_sheet.dart';
@@ -21,6 +23,18 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 0;
+
+  /// What was last on screen. It stays there while another month loads.
+  MonthView? _shown;
+
+  /// The side new content slides in from: 1 is the right, -1 the left.
+  int _from = 1;
+
+  void _openTab(int tab) => setState(() {
+    _from = tab >= _tab ? 1 : -1;
+    _tab = tab;
+  });
+
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -47,29 +61,57 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
-  Widget _body(AsyncValue<MonthView> view) => view.when(
-    loading: () => const SizedBox.shrink(),
-    error: (error, _) => EmptyState(
-      icon: Icons.error_outline,
-      title: 'Your data could not be opened',
-      body: 'Close the app and open it again.\n\n$error',
-    ),
-    data: (v) => switch (_tab) {
-      0 => MonthTab(summary: v.summary, tips: v.tips),
-      1 => EntriesTab(entries: v.summary.entries),
-      2 => BudgetsTab(summary: v.summary),
-      _ => SavingsTab(summary: v.summary, tips: v.tips),
-    },
-  );
+  Widget _body(AsyncValue<MonthView> view) {
+    if (view.hasError) {
+      return EmptyState(
+        icon: Icons.error_outline,
+        title: 'Your data could not be opened',
+        body: 'Close the app and open it again.\n\n${view.error}',
+      );
+    }
+    final v = _shown = view.value ?? _shown;
+    if (v == null) return const SizedBox.shrink();
+    final key = ValueKey((_tab, v.summary.month));
+    return AnimatedSwitcher(
+      duration: motion(context, const Duration(milliseconds: 300)),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child.key == key
+            ? SlideTransition(
+                position: Tween(
+                  begin: Offset(0.12 * _from, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              )
+            : child,
+      ),
+      child: KeyedSubtree(
+        key: key,
+        child: switch (_tab) {
+          0 => MonthTab(summary: v.summary, tips: v.tips),
+          1 => EntriesTab(entries: v.summary.entries),
+          2 => BudgetsTab(summary: v.summary),
+          _ => SavingsTab(summary: v.summary, tips: v.tips),
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(monthViewProvider);
+    ref.listen(selectedMonthProvider, (before, now) {
+      _from = before == null || now.compareTo(before) >= 0 ? 1 : -1;
+    });
     return Scaffold(
       appBar: AppBar(
         title: const _MonthSwitcher(),
         centerTitle: true,
         actions: [
+          const ThemeButton(),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
@@ -83,7 +125,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       body: Column(
         children: [
           if (needsHomeScreen) const _HomeScreenNotice(),
-          Expanded(child: _body(view)),
+          Expanded(
+            // Keeps lines a comfortable length on a computer screen.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: _body(view),
+              ),
+            ),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -93,7 +143,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: _openTab,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.pie_chart_outline),

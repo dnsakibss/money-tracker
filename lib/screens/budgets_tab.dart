@@ -6,6 +6,7 @@ import '../logic/money.dart';
 import '../logic/summary.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'month_tab.dart' show BudgetLabel, tabPadding;
 
 class BudgetsTab extends ConsumerWidget {
@@ -37,6 +38,7 @@ class BudgetsTab extends ConsumerWidget {
     }
 
     return ListView(
+      primary: false,
       padding: tabPadding,
       children: [
         if (withLimit.isEmpty)
@@ -91,47 +93,49 @@ class _BudgetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CategoryAvatar(category.icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            category.name,
-                            style: theme.textTheme.titleMedium,
-                            overflow: TextOverflow.ellipsis,
+    return Lively(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CategoryAvatar(category.icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              category.name,
+                              style: theme.textTheme.titleMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          formatMoney(spent),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    AmountBar(
-                      value: spent / limit,
-                      color: budgetLook(context, spent, limit).color,
-                    ),
-                    const SizedBox(height: 8),
-                    BudgetLabel(spent, limit),
-                  ],
+                          const SizedBox(width: 8),
+                          Text(
+                            formatMoney(spent),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      AmountBar(
+                        value: spent / limit,
+                        color: budgetLook(context, spent, limit).color,
+                      ),
+                      const SizedBox(height: 8),
+                      BudgetLabel(spent, limit),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -48,3 +48,14 @@ Future<bool?> shareFile(String name, String mimeType, Uint8List bytes) async {
     return cancelled == 'AbortError' ? false : null;
   }
 }
+
+const _themeKey = 'money-tracker-theme';
+
+/// The chosen theme, kept outside the database so that the page can use it
+/// before the app has loaded. web/index.html reads it too.
+String? get themeAtStart => web.window.localStorage.getItem(_themeKey);
+
+void saveThemeForStart(String theme) {
+  web.window.localStorage.setItem(_themeKey, theme);
+  web.document.documentElement?.setAttribute('data-theme', theme);
+}

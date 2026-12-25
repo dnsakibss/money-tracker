@@ -1,28 +1,34 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/money.dart';
+import '../logic/month.dart';
 import '../logic/summary.dart';
 import '../logic/tips.dart';
+import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import '../widgets/tip_card.dart';
+import 'category_sheet.dart';
 
 /// Space so that the last item can scroll clear of the Add button.
 const tabPadding = EdgeInsets.fromLTRB(16, 8, 16, 96);
 
-class MonthTab extends StatelessWidget {
+class MonthTab extends ConsumerWidget {
   const MonthTab({required this.summary, required this.tips, super.key});
 
   final MonthSummary summary;
   final List<Tip> tips;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final hasTrend = summary.trend.where((t) => t.spent > 0).length > 1;
     return ListView(
+      primary: false,
       padding: tabPadding,
       children: [
-        _LeftCard(summary),
+        Lively(child: _LeftCard(summary)),
         if (summary.isEmpty)
           EmptyState(
             icon: Icons.add_card,
@@ -39,7 +45,10 @@ class MonthTab extends StatelessWidget {
         ],
         if (hasTrend) ...[
           const SectionTitle('Spending by month'),
-          _TrendChart(summary),
+          _TrendChart(
+            summary,
+            onMonth: ref.read(selectedMonthProvider.notifier).select,
+          ),
         ],
       ],
     );
@@ -87,11 +96,19 @@ class _LeftCard extends StatelessWidget {
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                formatMoney(summary.left.abs()),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: on,
-                  fontWeight: FontWeight.w600,
+              child: Grow(
+                value: summary.left.abs().toDouble(),
+                builder: (context, shown) => Text(
+                  // Counts in whole taka and ends on the exact amount.
+                  formatMoney(
+                    shown.round(),
+                    whole: shown.round() != summary.left.abs(),
+                  ),
+                  semanticsLabel: formatMoney(summary.left.abs()),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: on,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -122,60 +139,67 @@ class _CategoryBars extends StatelessWidget {
     final theme = Theme.of(context);
     final largest = summary.byCategory.first.amount;
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           children: [
             for (final c in summary.byCategory)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
-                  children: [
-                    CategoryAvatar(c.category.icon),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  c.category.name,
-                                  style: theme.textTheme.bodyLarge,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                formatMoney(c.amount),
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(
-                                width: 44,
-                                child: Text(
-                                  _share(c.amount, summary.spent),
-                                  textAlign: TextAlign.end,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+              InkWell(
+                onTap: () => showCategorySheet(context, summary, c),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      CategoryAvatar(c.category.icon),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    c.category.name,
+                                    style: theme.textTheme.bodyLarge,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          AmountBar(value: c.amount / largest),
-                          if (c.state != null && c.state != BudgetState.fine)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: BudgetLabel(c.amount, c.budget!),
+                                const SizedBox(width: 8),
+                                Text(
+                                  formatMoney(c.amount),
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 44,
+                                  child: Text(
+                                    _share(c.amount, summary.spent),
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                        ],
+                            const SizedBox(height: 6),
+                            AmountBar(value: c.amount / largest),
+                            if (c.state != null && c.state != BudgetState.fine)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: BudgetLabel(c.amount, c.budget!),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -214,10 +238,12 @@ class BudgetLabel extends StatelessWidget {
   }
 }
 
+/// Spending over six months. Tapping a bar opens that month.
 class _TrendChart extends StatelessWidget {
-  const _TrendChart(this.summary);
+  const _TrendChart(this.summary, {required this.onMonth});
 
   final MonthSummary summary;
+  final ValueChanged<Month> onMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -237,67 +263,83 @@ class _TrendChart extends StatelessWidget {
           child: ExcludeSemantics(
             child: SizedBox(
               height: 170,
-              child: BarChart(
-                BarChartData(
-                  maxY: top * 1.2,
-                  alignment: BarChartAlignment.spaceAround,
-                  gridData: const FlGridData(show: false),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    leftTitles: none,
-                    rightTitles: none,
-                    topTitles: none,
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 28,
-                        getTitlesWidget: (value, _) => Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            trend[value.toInt()].month.shortLabel,
-                            style: theme.textTheme.bodySmall,
+              child: Grow(
+                value: 1,
+                builder: (context, grown) => BarChart(
+                  duration: Duration.zero,
+                  BarChartData(
+                    maxY: top * 1.2,
+                    alignment: BarChartAlignment.spaceAround,
+                    gridData: const FlGridData(show: false),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      leftTitles: none,
+                      rightTitles: none,
+                      topTitles: none,
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 28,
+                          getTitlesWidget: (value, _) => Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              trend[value.toInt()].month.shortLabel,
+                              style: theme.textTheme.bodySmall,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      fitInsideHorizontally: true,
-                      fitInsideVertically: true,
-                      getTooltipColor: (_) => colors.inverseSurface,
-                      getTooltipItem: (group, _, _, _) => BarTooltipItem(
-                        '${trend[group.x].month.label}\n${formatMoney(trend[group.x].spent)}',
-                        theme.textTheme.bodySmall!.copyWith(
-                          color: colors.onInverseSurface,
+                    barTouchData: BarTouchData(
+                      mouseCursorResolver: (_, response) =>
+                          response?.spot == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                      touchCallback: (event, response) {
+                        final bar = response?.spot?.touchedBarGroupIndex;
+                        if (event is FlTapUpEvent &&
+                            bar != null &&
+                            bar != trend.length - 1) {
+                          onMonth(trend[bar].month);
+                        }
+                      },
+                      touchTooltipData: BarTouchTooltipData(
+                        fitInsideHorizontally: true,
+                        fitInsideVertically: true,
+                        getTooltipColor: (_) => colors.inverseSurface,
+                        getTooltipItem: (group, _, _, _) => BarTooltipItem(
+                          '${trend[group.x].month.label}\n${formatMoney(trend[group.x].spent)}',
+                          theme.textTheme.bodySmall!.copyWith(
+                            color: colors.onInverseSurface,
+                          ),
                         ),
                       ),
                     ),
+                    barGroups: [
+                      for (final (i, t) in trend.indexed)
+                        BarChartGroupData(
+                          x: i,
+                          barRods: [
+                            BarChartRodData(
+                              toY: t.spent * grown,
+                              width: 24,
+                              // The month on screen stands out from the rest.
+                              color: i == trend.length - 1
+                                  ? colors.primary
+                                  : colors.outlineVariant,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4),
+                              ),
+                              label: BarChartRodLabel(
+                                show: t.spent > 0 && grown == 1,
+                                text: _short(t.spent),
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
-                  barGroups: [
-                    for (final (i, t) in trend.indexed)
-                      BarChartGroupData(
-                        x: i,
-                        barRods: [
-                          BarChartRodData(
-                            toY: t.spent.toDouble(),
-                            width: 24,
-                            // The month on screen stands out from the rest.
-                            color: i == trend.length - 1
-                                ? colors.primary
-                                : colors.outlineVariant,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
-                            label: BarChartRodLabel(
-                              show: t.spent > 0,
-                              text: _short(t.spent),
-                              style: theme.textTheme.labelSmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
                 ),
               ),
             ),

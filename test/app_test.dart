@@ -153,6 +153,51 @@ void main() {
     await stopApp(tester, db);
   });
 
+  testWidgets('the theme button switches and remembers the choice', (
+    tester,
+  ) async {
+    final db = await startApp(tester);
+    Color background() =>
+        Theme.of(tester.element(find.byType(NavigationBar)))
+            .colorScheme
+            .surface;
+    expect(background(), const Color(0xFFFFFFFF));
+    await tester.tap(find.byTooltip('Black theme'));
+    await settleDatabase(tester);
+    expect(background(), const Color(0xFF000000));
+    await tester.tap(find.byTooltip('White theme'));
+    await settleDatabase(tester);
+    expect(background(), const Color(0xFFFFFFFF));
+    await stopApp(tester, db);
+  });
+
+  testWidgets('the welcome message shows, and a tap skips it', (tester) async {
+    final db = await startApp(tester, settle: false);
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.textContaining('welcome'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('welcome'), findsNothing);
+    await tester.pumpAndSettle();
+    await stopApp(tester, db);
+  });
+
+  testWidgets('tapping a category lists its entries', (tester) async {
+    final db = await startApp(tester);
+    await add(tester, '300', 'Food');
+    await add(tester, '500', 'Food');
+    await tester.tap(find.text('Food'));
+    await tester.pumpAndSettle();
+    expect(find.text('Food in December'), findsOneWidget);
+    expect(find.text('2 purchases, about ৳400 each'), findsOneWidget);
+    await tester.tap(find.text('৳500'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('amount')), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    await stopApp(tester, db);
+  });
+
   testWidgets('a backup brings entries back after they are lost', (
     tester,
   ) async {

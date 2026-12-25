@@ -7,3 +7,7 @@ Future<void> keepStorage() async {}
 
 Future<bool?> shareFile(String name, String mimeType, Uint8List bytes) async =>
     null;
+
+String? get themeAtStart => null;
+
+void saveThemeForStart(String theme) {}

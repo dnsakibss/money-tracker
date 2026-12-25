@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/money.dart';
 import '../logic/summary.dart';
+import 'motion.dart';
 
 /// Icons a category can use. The key is what the database stores.
 const categoryIcons = <String, IconData>{
@@ -85,12 +86,15 @@ class AmountBar extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => LinearProgressIndicator(
+  Widget build(BuildContext context) => Grow(
     value: value.clamp(0, 1).toDouble(),
-    minHeight: 8,
-    color: color,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-    borderRadius: BorderRadius.circular(4),
+    builder: (context, shown) => LinearProgressIndicator(
+      value: shown,
+      minHeight: 8,
+      color: color,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(4),
+    ),
   );
 }
 
