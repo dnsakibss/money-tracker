@@ -1,17 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
+
+Future<void> settleDatabase(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
+}
 
 /// Taps Save and waits for the database write, then for the animations.
 Future<void> save(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Save'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Save'));
-  for (var i = 0; i < 5; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-  await tester.pumpAndSettle();
+  await settleDatabase(tester);
 }
 
 Future<void> add(
@@ -144,6 +150,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(reminders.scheduled, (21, 0));
+    await stopApp(tester, db);
+  });
+
+  testWidgets('a backup brings entries back after they are lost', (
+    tester,
+  ) async {
+    final files = FakeFiles();
+    final db = await startApp(tester, files: files);
+    await add(tester, '450', 'Food');
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('No backup yet'), findsOneWidget);
+    await tester.tap(find.text('Back up'));
+    await settleDatabase(tester);
+    expect(find.text('Backup saved'), findsOneWidget);
+    expect(find.textContaining('Last backup:'), findsOneWidget);
+
+    files.toOpen = files.saved.values.single;
+    await db.deleteEntry(1);
+    await tester.tap(find.text('Restore a backup'));
+    await settleDatabase(tester);
+    expect(find.textContaining('has 1 entry'), findsOneWidget);
+    await tester.tap(find.text('Restore'));
+    await settleDatabase(tester);
+    expect(find.text('Restored 1 entry'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('৳450'), findsWidgets);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('a wrong file is refused and changes nothing', (tester) async {
+    final files = FakeFiles()..toOpen = Uint8List.fromList([1, 2, 3]);
+    final db = await startApp(tester, files: files);
+    await add(tester, '450', 'Food');
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore a backup'));
+    await settleDatabase(tester);
+    expect(find.textContaining('not a Money Tracker backup'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('৳450'), findsWidgets);
     await stopApp(tester, db);
   });
 }

@@ -5,6 +5,7 @@ import '../logic/month.dart';
 import '../logic/summary.dart';
 import '../logic/tips.dart';
 import '../services/reminders.dart';
+import '../services/user_files.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -13,6 +14,8 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final remindersProvider = Provider<Reminders>((ref) => Reminders());
+
+final userFilesProvider = Provider<UserFiles>((ref) => UserFiles());
 
 /// Today's date. The app refreshes it when it comes back to the front.
 final todayProvider = NotifierProvider<Today, DateTime>(Today.new);

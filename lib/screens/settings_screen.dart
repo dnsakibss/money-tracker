@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import 'data_section.dart';
 
 const _reminderKey = 'reminder';
 const _defaultTime = TimeOfDay(hour: 21, minute: 0);
@@ -100,16 +101,9 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+          const DataSection(),
           ...section('Spending categories', EntryKind.expense),
           ...section('Income categories', EntryKind.income),
-          const SectionTitle('Your data'),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'Everything you add stays on this phone. '
-              'Uninstalling the app deletes it.',
-            ),
-          ),
         ],
       ),
     );

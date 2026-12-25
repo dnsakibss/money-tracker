@@ -7,10 +7,11 @@ and how much you can still spend while meeting a savings goal.
 - **Entries:** everything you added, by day. Tap to edit, swipe left to delete.
 - **Budgets:** a monthly limit per category, with a warning from 80%.
 - **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
-- **Settings:** a daily reminder and your own categories.
+- **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
 
 Data is stored in SQLite on the phone. There is no account and no server.
-Android cloud backup is turned off. On iPhone, the app's data is part of the
+Android cloud backup is turned off. Settings can save a backup file wherever
+you choose, restore from one, and export all entries as CSV. On iPhone, the app's data is part of the
 phone's normal iCloud or computer backup.
 
 ## Run it
@@ -42,7 +43,7 @@ that key: Android only installs an update that is signed with the same one.
 | `lib/logic` | Money, months, monthly totals and tips. No Flutter code |
 | `lib/state` | Riverpod providers that join the two for the screens |
 | `lib/screens`, `lib/widgets` | The interface |
-| `lib/services` | The daily reminder |
+| `lib/services` | The daily reminder, and saving and opening files |
 
 Amounts are stored as whole paisa, and dates as plain days such as `2026-12-25`.
 When you change a table in a released app, raise `schemaVersion` and add a migration.
