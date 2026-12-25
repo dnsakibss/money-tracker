@@ -14,7 +14,8 @@ val keyProperties = Properties().apply {
 
 android {
     namespace = "com.sakib.money_tracker"
-    compileSdk = flutter.compileSdkVersion
+    // androidx.core 1.19 needs 37 or later. This does not change which phones can run the app.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
