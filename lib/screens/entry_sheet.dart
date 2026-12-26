@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/month.dart';
 import '../logic/summary.dart';
@@ -72,7 +72,9 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final categoryId = _categoryId;
     if (amount == null || categoryId == null) {
       setState(() {
-        _amountError = amount == null ? 'Enter an amount above 0' : null;
+        _amountError = amount == null
+            ? tr('Enter an amount above 0', '০-এর বেশি টাকা লিখুন')
+            : null;
         _categoryMissing = categoryId == null;
       });
       return;
@@ -105,11 +107,17 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       navigator.pop();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(warning ?? 'Saved')));
+        ..showSnackBar(
+          SnackBar(content: Text(warning ?? tr('Saved', 'সেভ হয়েছে'))),
+        );
     } catch (_) {
       _saving = false;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not save. Try again.')),
+        SnackBar(
+          content: Text(
+            tr('Could not save. Try again.', 'সেভ হয়নি। আবার চেষ্টা করুন।'),
+          ),
+        ),
       );
     }
   }
@@ -120,14 +128,20 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         .read(categoriesProvider)
         .value
         ?.firstWhere((c) => c.id == categoryId)
-        .name;
+        .label;
     final use = await db.budgetUse(categoryId, Month.of(_day));
     if (use == null) return null;
     final gap = formatMoney((use.limit - use.spent).abs(), whole: true);
     return switch (budgetState(use.spent, use.limit)) {
       BudgetState.fine => null,
-      BudgetState.close => 'Saved. Only $gap left in your $name budget.',
-      BudgetState.over => 'Saved. $name is $gap over budget.',
+      BudgetState.close => tr(
+        'Saved. Only $gap left in your $name budget.',
+        'সেভ হয়েছে। $name বাজেটে আর মাত্র $gap বাকি।',
+      ),
+      BudgetState.over => tr(
+        'Saved. $name is $gap over budget.',
+        'সেভ হয়েছে। $name বাজেটের চেয়ে $gap বেশি হয়েছে।',
+      ),
     };
   }
 
@@ -163,14 +177,14 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             children: [
               Expanded(
                 child: SegmentedButton<EntryKind>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: EntryKind.expense,
-                      label: Text('Spent'),
+                      label: Text(tr('Spent', 'খরচ')),
                     ),
                     ButtonSegment(
                       value: EntryKind.income,
-                      label: Text('Income'),
+                      label: Text(tr('Income', 'আয়')),
                     ),
                   ],
                   selected: {_kind},
@@ -182,7 +196,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
               ),
               if (widget.item != null)
                 IconButton(
-                  tooltip: 'Delete',
+                  tooltip: tr('Delete', 'মুছুন'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _delete,
                 ),
@@ -197,7 +211,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             inputFormatters: [moneyInputFormatter],
             style: theme.textTheme.headlineMedium?.figures,
             decoration: InputDecoration(
-              labelText: 'Amount',
+              labelText: tr('Amount', 'টাকার পরিমাণ'),
               prefixText: '৳ ',
               errorText: _amountError,
             ),
@@ -206,10 +220,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             },
           ),
           const SizedBox(height: 16),
-          Text('Category', style: theme.textTheme.titleSmall),
+          Text(tr('Category', 'খাত'), style: theme.textTheme.titleSmall),
           if (_categoryMissing)
             Text(
-              'Pick a category',
+              tr('Pick a category', 'একটি খাত বেছে নিন'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -223,7 +237,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                 ChoiceChip(
                   avatar: Icon(iconFor(c.icon), size: 18),
                   showCheckmark: false,
-                  label: Text(c.name),
+                  label: Text(c.label),
                   selected: c.id == _categoryId,
                   onSelected: (_) => setState(() {
                     _categoryId = c.id;
@@ -233,18 +247,18 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             ],
           ),
           const SizedBox(height: 16),
-          Text('Date', style: theme.textTheme.titleSmall),
+          Text(tr('Date', 'তারিখ'), style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('Today'),
+                label: Text(tr('Today', 'আজ')),
                 selected: _day == today,
                 onSelected: (_) => setState(() => _day = today),
               ),
               ChoiceChip(
-                label: const Text('Yesterday'),
+                label: Text(tr('Yesterday', 'গতকাল')),
                 selected: _day == yesterday,
                 onSelected: (_) => setState(() => _day = yesterday),
               ),
@@ -253,7 +267,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                     ? null
                     : const Icon(Icons.calendar_today, size: 16),
                 label: Text(
-                  otherDay ? DateFormat('d MMM y').format(_day) : 'Other day',
+                  otherDay ? fullDate(_day) : tr('Other day', 'অন্য দিন'),
                 ),
                 selected: otherDay,
                 onSelected: (_) => _pickDay(),
@@ -266,8 +280,8 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             controller: _note,
             maxLength: 100,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
+            decoration: InputDecoration(
+              labelText: tr('Note (optional)', 'নোট (ঐচ্ছিক)'),
               counterText: '',
             ),
             onSubmitted: (_) => _save(),
@@ -276,7 +290,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           SizedBox(
             width: double.infinity,
             height: 52,
-            child: FilledButton(onPressed: _save, child: const Text('Save')),
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(tr('Save', 'সেভ করুন')),
+            ),
           ),
         ],
       ),

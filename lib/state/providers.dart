@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../logic/month.dart';
 import '../logic/summary.dart';
 import '../logic/tips.dart';
@@ -71,6 +72,22 @@ final usedBeforeProvider = FutureProvider<bool>((ref) async {
 
 const accountKey = 'account';
 const themeKey = 'theme';
+const languageKey = 'language';
+
+/// The chosen language, or null while the user has not been asked.
+final languageProvider = Provider<Language?>((ref) {
+  final saved =
+      ref.watch(settingsProvider).value?[languageKey] ?? languageAtStart;
+  final chosen = Language.values.asNameMap()[saved];
+  language = chosen ?? Language.english;
+  return chosen;
+});
+
+Future<void> setLanguage(WidgetRef ref, Language chosen) {
+  language = chosen;
+  saveLanguageForStart(chosen.name);
+  return ref.read(databaseProvider).setSetting(languageKey, chosen.name);
+}
 
 /// The phone's own theme until the user picks one with the theme button.
 final themeModeProvider = Provider<ThemeMode>((ref) {
@@ -96,6 +113,8 @@ final _windowProvider = StreamProvider.autoDispose
 typedef MonthView = ({MonthSummary summary, List<Tip> tips});
 
 final monthViewProvider = Provider.autoDispose<AsyncValue<MonthView>>((ref) {
+  // The tips are written in it.
+  ref.watch(languageProvider);
   final month = ref.watch(selectedMonthProvider);
   final window = ref.watch(_windowProvider(month));
   final goal = ref.watch(_goalProvider(month));

@@ -1,7 +1,10 @@
 // Saves the whole app on the phone so it opens without internet.
-// tool/build_web.sh fills in the version and the file list.
+// tool/build_web.sh fills in the version, the file lists and Flutter's own check
+// for WebAssembly. Flutter runs that faster build in Chrome and Edge only, so each
+// browser saves just the build it uses.
 const CACHE = 'money-tracker-__VERSION__';
-const FILES = __FILES__;
+const usesWasm = /Chrome\/|Edg\//.test(navigator.userAgent) && (__CAN_RUN_WASM__);
+const FILES = [...__FILES__, ...(usesWasm ? __WASM_FILES__ : __JS_FILES__)];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

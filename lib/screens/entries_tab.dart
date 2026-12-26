@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'entry_sheet.dart';
 import 'month_tab.dart' show tabPadding;
 
@@ -18,40 +19,45 @@ class EntriesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (entries.isEmpty) {
-      return const SingleChildScrollView(
+      return SingleChildScrollView(
         child: EmptyState(
           icon: Icons.list_alt,
-          title: 'No entries this month',
-          body: 'Everything you add shows up here, day by day.',
+          title: tr('No entries this month', 'এ মাসে কোনো এন্ট্রি নেই'),
+          body: tr(
+            'Everything you add shows up here, day by day.',
+            'যা যোগ করবেন, দিন অনুযায়ী এখানে দেখাবে।',
+          ),
         ),
       );
     }
     final today = ref.watch(todayProvider);
-    return ListView.builder(
-      primary: false,
-      padding: tabPadding,
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final item = entries[i];
-        final startsDay = i == 0 || entries[i - 1].day != item.day;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (startsDay) SectionTitle(dayLabel(item.day, today)),
-            _EntryTile(item),
-          ],
-        );
-      },
+    return SmoothScroll(
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        padding: tabPadding,
+        itemCount: entries.length,
+        itemBuilder: (context, i) {
+          final item = entries[i];
+          final startsDay = i == 0 || entries[i - 1].day != item.day;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (startsDay) SectionTitle(dayLabel(item.day, today)),
+              _EntryTile(item),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
 String dayLabel(DateTime day, DateTime today) {
-  if (day == today) return 'Today';
+  if (day == today) return tr('Today', 'আজ');
   if (day == DateTime(today.year, today.month, today.day - 1)) {
-    return 'Yesterday';
+    return tr('Yesterday', 'গতকাল');
   }
-  return DateFormat('EEEE, d MMMM').format(day);
+  return weekdayDate(day);
 }
 
 class _EntryTile extends ConsumerWidget {
@@ -80,7 +86,7 @@ class _EntryTile extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
         leading: CategoryAvatar(item.category.icon),
-        title: Text(item.category.name),
+        title: Text(item.category.label),
         subtitle: note.isEmpty ? null : Text(note),
         trailing: Text(
           '${item.isExpense ? '' : '+'}${formatMoney(item.amount)}',
@@ -104,10 +110,10 @@ Future<void> deleteWithUndo(
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: const Text('Entry deleted'),
+        content: Text(tr('Entry deleted', 'এন্ট্রি মুছে ফেলা হয়েছে')),
         persist: false,
         action: SnackBarAction(
-          label: 'Undo',
+          label: tr('Undo', 'ফিরিয়ে আনুন'),
           onPressed: () => db.restoreEntry(entry),
         ),
       ),

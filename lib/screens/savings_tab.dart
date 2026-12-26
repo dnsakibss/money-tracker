@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import '../logic/tips.dart';
@@ -21,10 +22,12 @@ class SavingsTab extends ConsumerWidget {
     Future<void> edit() async {
       final answer = await askAmount(
         context,
-        title: 'Savings goal',
-        help:
-            'How much you want to keep each month, from '
-            '${summary.month.label} on.',
+        title: tr('Savings goal', 'সঞ্চয়ের লক্ষ্য'),
+        help: tr(
+          'How much you want to keep each month, from '
+              '${summary.month.label} on.',
+          '${summary.month.label} থেকে প্রতি মাসে কত টাকা জমাতে চান।',
+        ),
         current: summary.goal == 0 ? null : summary.goal,
       );
       if (answer != null) {
@@ -34,24 +37,29 @@ class SavingsTab extends ConsumerWidget {
       }
     }
 
-    return ListView(
-      primary: false,
-      padding: tabPadding,
-      children: [
-        Lively(child: _GoalCard(summary, onEdit: edit)),
-        const SectionTitle('Tips from your spending'),
-        if (tips.isEmpty)
-          const EmptyState(
-            icon: Icons.lightbulb_outline,
-            title: 'No tips yet',
-            body: 'Tips appear as you add income and spending.',
-          ),
-        for (final tip in tips)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Lively(child: TipCard(tip)),
-          ),
-      ],
+    return SmoothScroll(
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: tabPadding,
+        children: [
+          Lively(child: _GoalCard(summary, onEdit: edit)),
+          SectionTitle(tr('Tips from your spending', 'আপনার খরচ থেকে পরামর্শ')),
+          if (tips.isEmpty)
+            EmptyState(
+              icon: Icons.lightbulb_outline,
+              title: tr('No tips yet', 'এখনো কোনো পরামর্শ নেই'),
+              body: tr(
+                'Tips appear as you add income and spending.',
+                'আয় ও খরচ যোগ করলে পরামর্শ দেখাবে।',
+              ),
+            ),
+          for (final tip in tips)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Lively(child: TipCard(tip)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -74,15 +82,21 @@ class _GoalCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'How much do you want to save?',
+                tr('How much do you want to save?', 'কত টাকা জমাতে চান?'),
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Set a monthly goal and the app works out what you can spend each day.',
+              Text(
+                tr(
+                  'Set a monthly goal and the app works out what you can spend each day.',
+                  'মাসিক লক্ষ্য ঠিক করুন। দিনে কত খরচ করা যাবে, অ্যাপ হিসাব করে দেবে।',
+                ),
               ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onEdit, child: const Text('Set a goal')),
+              FilledButton(
+                onPressed: onEdit,
+                child: Text(tr('Set a goal', 'লক্ষ্য ঠিক করুন')),
+              ),
             ],
           ),
         ),
@@ -101,12 +115,15 @@ class _GoalCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Goal: save ${formatMoney(goal)}',
+                    tr(
+                      'Goal: save ${formatMoney(goal)}',
+                      'লক্ষ্য: ${formatMoney(goal)} জমানো',
+                    ),
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Change goal',
+                  tooltip: tr('Change goal', 'লক্ষ্য বদলান'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: onEdit,
                 ),
@@ -116,25 +133,39 @@ class _GoalCard extends StatelessWidget {
             AmountBar(value: kept / goal),
             const SizedBox(height: 8),
             Text(
-              '${formatMoney(kept)} of your income is '
-              '${running ? 'still unspent' : 'what you kept'}.',
+              running
+                  ? tr(
+                      '${formatMoney(kept)} of your income is still unspent.',
+                      'আয়ের ${formatMoney(kept)} এখনো খরচ হয়নি।',
+                    )
+                  : tr(
+                      '${formatMoney(kept)} of your income is what you kept.',
+                      'আয়ের ${formatMoney(kept)} আপনি জমিয়েছেন।',
+                    ),
             ),
             if (running && summary.income > 0) ...[
               const Divider(height: 32),
               Text(
-                'You can still spend',
+                tr('You can still spend', 'আরও খরচ করতে পারেন'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
-                '${formatMoney(summary.safePerDay, whole: true)} a day',
+                tr(
+                  '${formatMoney(summary.safePerDay, whole: true)} a day',
+                  'দিনে ${formatMoney(summary.safePerDay, whole: true)}',
+                ),
                 style: theme.textTheme.headlineSmall?.figures,
               ),
               Text(
-                '${formatMoney(summary.safeToSpend < 0 ? 0 : summary.safeToSpend, whole: true)}'
-                ' in total, with ${summary.daysLeft} '
-                '${summary.daysLeft == 1 ? 'day' : 'days'} to go',
+                _toGo(
+                  formatMoney(
+                    summary.safeToSpend < 0 ? 0 : summary.safeToSpend,
+                    whole: true,
+                  ),
+                  summary.daysLeft,
+                ),
               ),
             ],
           ],
@@ -142,4 +173,9 @@ class _GoalCard extends StatelessWidget {
       ),
     );
   }
+
+  static String _toGo(String amount, int days) => tr(
+    '$amount in total, with $days ${days == 1 ? 'day' : 'days'} to go',
+    'মোট $amount, আর ${localDigits(days)} দিন বাকি',
+  );
 }

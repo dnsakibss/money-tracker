@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/month.dart';
 import '../logic/summary.dart';
@@ -25,34 +26,42 @@ class MonthTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasTrend = summary.trend.where((t) => t.spent > 0).length > 1;
-    return ListView(
-      primary: false,
-      padding: tabPadding,
-      children: [
-        Lively(child: _LeftCard(summary)),
-        if (summary.isEmpty)
-          EmptyState(
-            icon: Icons.add_card,
-            title: 'Nothing added for ${summary.month.name}',
-            body: 'Tap Add to put in your income or something you bought.',
-          ),
-        if (tips.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          TipCard(tips.first),
+    return SmoothScroll(
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: tabPadding,
+        children: [
+          Lively(child: _LeftCard(summary)),
+          if (summary.isEmpty)
+            EmptyState(
+              icon: Icons.add_card,
+              title: tr(
+                'Nothing added for ${summary.month.name}',
+                '${summary.month.name} মাসে কিছু যোগ করা হয়নি',
+              ),
+              body: tr(
+                'Tap Add to put in your income or something you bought.',
+                'আয় বা কোনো খরচ লিখতে "যোগ করুন" চাপুন।',
+              ),
+            ),
+          if (tips.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            TipCard(tips.first),
+          ],
+          if (summary.byCategory.isNotEmpty) ...[
+            SectionTitle(tr('Where it went', 'কোথায় খরচ হলো')),
+            _CategoryBars(summary),
+          ],
+          if (hasTrend) ...[
+            SectionTitle(tr('Spending by month', 'মাস অনুযায়ী খরচ')),
+            _TrendChart(
+              summary,
+              onMonth: ref.read(selectedMonthProvider.notifier).select,
+            ),
+          ],
+          const MadeBy(),
         ],
-        if (summary.byCategory.isNotEmpty) ...[
-          const SectionTitle('Where it went'),
-          _CategoryBars(summary),
-        ],
-        if (hasTrend) ...[
-          const SectionTitle('Spending by month'),
-          _TrendChart(
-            summary,
-            onMonth: ref.read(selectedMonthProvider.notifier).select,
-          ),
-        ],
-        const MadeBy(),
-      ],
+      ),
     );
   }
 }
@@ -103,13 +112,9 @@ class _LeftCard extends StatelessWidget {
               height: 152,
               width: double.infinity,
               child: ExcludeSemantics(
-                child: Grow(
-                  value: 1,
-                  builder: (context, shown) => Ribbon(
-                    slices: spendingSlices(summary),
-                    spentShare: spentShare(summary),
-                    progress: shown,
-                  ),
+                child: Ribbon(
+                  slices: spendingSlices(summary),
+                  spentShare: spentShare(summary),
                 ),
               ),
             ),
@@ -120,7 +125,7 @@ class _LeftCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  over ? 'Overspent' : 'Left',
+                  over ? tr('Overspent', 'বেশি খরচ') : tr('Left', 'বাকি আছে'),
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: over ? colors.error : colors.onSurfaceVariant,
                   ),
@@ -138,7 +143,7 @@ class _LeftCard extends StatelessWidget {
                       semanticsLabel: formatMoney(summary.left.abs()),
                       style: theme.textTheme.displayMedium?.figures.copyWith(
                         fontWeight: FontWeight.w600,
-                        letterSpacing: -3,
+                        letterSpacing: isBangla ? 0 : -3,
                       ),
                     ),
                   ),
@@ -150,9 +155,9 @@ class _LeftCard extends StatelessWidget {
           IntrinsicHeight(
             child: Row(
               children: [
-                part('Income', summary.income),
+                part(tr('Income', 'আয়'), summary.income),
                 const VerticalDivider(width: 1),
-                part('Spent', summary.spent),
+                part(tr('Spent', 'খরচ'), summary.spent),
               ],
             ),
           ),
@@ -200,7 +205,7 @@ class _CategoryBars extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    c.category.name,
+                                    c.category.label,
                                     style: theme.textTheme.bodyLarge,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -250,7 +255,7 @@ class _CategoryBars extends StatelessWidget {
 
   static String _share(int part, int total) {
     final percent = part * 100 / total;
-    return percent < 1 ? '<1%' : '${percent.round()}%';
+    return localDigits(percent < 1 ? '<1%' : '${percent.round()}%');
   }
 }
 
@@ -269,7 +274,10 @@ class BudgetLabel extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '${look.label}, budget ${formatMoney(limit, whole: true)}',
+            tr(
+              '${look.label}, budget ${formatMoney(limit, whole: true)}',
+              '${look.label}, বাজেট ${formatMoney(limit, whole: true)}',
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -402,8 +410,12 @@ class _TrendChart extends StatelessWidget {
     final taka = paisa / paisaPerTaka;
     String trim(double v) =>
         v.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
-    if (taka >= 99950) return '৳${trim(taka / 100000)} lakh';
-    if (taka >= 1000) return '৳${trim(taka / 1000)}k';
-    return '৳${taka.round()}';
+    return localDigits(
+      taka >= 99950
+          ? '৳${trim(taka / 100000)} ${tr('lakh', 'লাখ')}'
+          : taka >= 1000
+          ? '৳${trim(taka / 1000)}${tr('k', ' হা')}'
+          : '৳${taka.round()}',
+    );
   }
 }

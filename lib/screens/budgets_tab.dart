@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import '../state/providers.dart';
@@ -28,8 +29,11 @@ class BudgetsTab extends ConsumerWidget {
     Future<void> edit(Category c) async {
       final answer = await askAmount(
         context,
-        title: '${c.name} budget',
-        help: 'The most you want to spend on this each month.',
+        title: tr('${c.label} budget', '${c.label} বাজেট'),
+        help: tr(
+          'The most you want to spend on this each month.',
+          'প্রতি মাসে এতে সর্বোচ্চ কত খরচ করতে চান।',
+        ),
         current: budgets[c.id],
       );
       if (answer != null) {
@@ -37,42 +41,52 @@ class BudgetsTab extends ConsumerWidget {
       }
     }
 
-    return ListView(
-      primary: false,
-      padding: tabPadding,
-      children: [
-        if (withLimit.isEmpty)
-          const EmptyState(
-            icon: Icons.speed,
-            title: 'No budgets yet',
-            body:
+    return SmoothScroll(
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: tabPadding,
+        children: [
+          if (withLimit.isEmpty)
+            EmptyState(
+              icon: Icons.speed,
+              title: tr('No budgets yet', 'এখনো কোনো বাজেট নেই'),
+              body: tr(
                 'Set a monthly limit for a category below. '
-                'The app warns you when you have used 80% of it.',
-          ),
-        for (final c in withLimit)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _BudgetCard(
-              category: c,
-              spent: spent[c.id] ?? 0,
-              limit: budgets[c.id]!,
+                    'The app warns you when you have used 80% of it.',
+                'নিচের কোনো খাতে মাসিক সীমা ঠিক করুন। ৮০% খরচ হলে অ্যাপ সতর্ক করবে।',
+              ),
+            ),
+          for (final c in withLimit)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _BudgetCard(
+                category: c,
+                spent: spent[c.id] ?? 0,
+                limit: budgets[c.id]!,
+                onTap: () => edit(c),
+              ),
+            ),
+          if (without.isNotEmpty)
+            SectionTitle(tr('No limit set', 'সীমা ঠিক করা নেই')),
+          for (final c in without)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: CategoryAvatar(c.icon),
+              title: Text(c.label),
+              subtitle: Text(
+                tr(
+                  '${formatMoney(spent[c.id] ?? 0)} spent',
+                  '${formatMoney(spent[c.id] ?? 0)} খরচ',
+                ),
+              ),
+              trailing: TextButton(
+                onPressed: () => edit(c),
+                child: Text(tr('Set limit', 'সীমা দিন')),
+              ),
               onTap: () => edit(c),
             ),
-          ),
-        if (without.isNotEmpty) const SectionTitle('No limit set'),
-        for (final c in without)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            leading: CategoryAvatar(c.icon),
-            title: Text(c.name),
-            subtitle: Text('${formatMoney(spent[c.id] ?? 0)} spent'),
-            trailing: TextButton(
-              onPressed: () => edit(c),
-              child: const Text('Set limit'),
-            ),
-            onTap: () => edit(c),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -112,7 +126,7 @@ class _BudgetCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              category.name,
+                              category.label,
                               style: theme.textTheme.titleMedium,
                               overflow: TextOverflow.ellipsis,
                             ),

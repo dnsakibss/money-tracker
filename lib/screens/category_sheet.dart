@@ -1,10 +1,11 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'entry_sheet.dart';
 import 'month_tab.dart' show BudgetLabel;
 
@@ -44,59 +45,68 @@ class _CategorySheet extends StatelessWidget {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.75,
       ),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
-          Row(
-            children: [
-              CategoryAvatar(spend.category.icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '${spend.category.name} in ${summary.month.name}',
-                  style: theme.textTheme.titleLarge,
+      child: SmoothScroll(
+        builder: (context, controller) => ListView(
+          controller: controller,
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Row(
+              children: [
+                CategoryAvatar(spend.category.icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    tr(
+                      '${spend.category.label} in ${summary.month.name}',
+                      '${summary.month.name} মাসে ${spend.category.label}',
+                    ),
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            formatMoney(spend.amount),
-            style: theme.textTheme.headlineMedium?.figures.copyWith(
-              fontWeight: FontWeight.w600,
+              ],
             ),
-          ),
-          Text(
-            spend.count == 1
-                ? '1 purchase'
-                : '${spend.count} purchases, about '
-                      '${formatMoney(spend.amount ~/ spend.count, whole: true)} each',
-          ),
-          if (spend.budget != null) ...[
             const SizedBox(height: 12),
-            AmountBar(
-              value: spend.amount / spend.budget!,
-              color: budgetLook(context, spend.amount, spend.budget!).color,
+            Text(
+              formatMoney(spend.amount),
+              style: theme.textTheme.headlineMedium?.figures.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            const SizedBox(height: 8),
-            BudgetLabel(spend.amount, spend.budget!),
+            Text(
+              spend.count == 1
+                  ? tr('1 purchase', '১টি খরচ')
+                  : tr(
+                      '${spend.count} purchases, about '
+                          '${formatMoney(spend.amount ~/ spend.count, whole: true)} each',
+                      '${localDigits(spend.count)}টি খরচ, গড়ে ${formatMoney(spend.amount ~/ spend.count, whole: true)}',
+                    ),
+            ),
+            if (spend.budget != null) ...[
+              const SizedBox(height: 12),
+              AmountBar(
+                value: spend.amount / spend.budget!,
+                color: budgetLook(context, spend.amount, spend.budget!).color,
+              ),
+              const SizedBox(height: 8),
+              BudgetLabel(spend.amount, spend.budget!),
+            ],
+            const Divider(height: 32),
+            for (final e in entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  e.entry.note.isEmpty ? spend.category.label : e.entry.note,
+                ),
+                subtitle: Text(weekdayDate(e.day)),
+                trailing: Text(
+                  formatMoney(e.amount),
+                  style: theme.textTheme.titleMedium?.figures,
+                ),
+                onTap: () => Navigator.pop(context, e),
+              ),
           ],
-          const Divider(height: 32),
-          for (final e in entries)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                e.entry.note.isEmpty ? spend.category.name : e.entry.note,
-              ),
-              subtitle: Text(DateFormat('EEEE, d MMMM').format(e.day)),
-              trailing: Text(
-                formatMoney(e.amount),
-                style: theme.textTheme.titleMedium?.figures,
-              ),
-              onTap: () => Navigator.pop(context, e),
-            ),
-        ],
+        ),
       ),
     );
   }

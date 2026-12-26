@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../logic/language.dart';
 import 'config.dart';
 
 /// A problem that is explained to the user as it is.
@@ -17,11 +18,17 @@ class CloudException implements Exception {
 
 /// The sign-in is no longer valid, for example after a password change.
 class SignInExpired extends CloudException {
-  const SignInExpired() : super('Sign in again to keep syncing.');
+  SignInExpired()
+    : super(
+        tr(
+          'Sign in again to keep syncing.',
+          'সিঙ্ক চালু রাখতে আবার সাইন ইন করুন।',
+        ),
+      );
 }
 
 class NoConnection extends CloudException {
-  const NoConnection() : super('No internet connection.');
+  NoConnection() : super(tr('No internet connection.', 'ইন্টারনেট সংযোগ নেই।'));
 }
 
 /// Who is signed in. [refreshToken] keeps them signed in on this device.
@@ -58,9 +65,9 @@ Future<http.Response> online(Future<http.Response> Function() send) async {
   try {
     return await send().timeout(const Duration(seconds: 30));
   } on http.ClientException {
-    throw const NoConnection();
+    throw NoConnection();
   } on TimeoutException {
-    throw const NoConnection();
+    throw NoConnection();
   }
 }
 
@@ -139,7 +146,12 @@ class AuthApi {
         refreshToken: refreshToken,
       );
     }
-    throw const CloudException('Sign-in did not work. Try again.');
+    throw CloudException(
+      tr(
+        'Sign-in did not work. Try again.',
+        'সাইন ইন হয়নি। আবার চেষ্টা করুন।',
+      ),
+    );
   }
 
   String _keep(String userId, String token, String seconds) {
@@ -166,35 +178,60 @@ class AuthApi {
     final code = error is Map ? '${error['message']}' : '';
     // Some codes come with an explanation, such as "WEAK_PASSWORD : ...".
     throw switch (code.split(' ').first) {
-      'EMAIL_EXISTS' => const CloudException(
-        'This email already has an account. Sign in instead.',
+      'EMAIL_EXISTS' => CloudException(
+        tr(
+          'This email already has an account. Sign in instead.',
+          'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। সাইন ইন করুন।',
+        ),
       ),
       'INVALID_LOGIN_CREDENTIALS' ||
       'EMAIL_NOT_FOUND' ||
-      'INVALID_PASSWORD' => const CloudException(
-        'The email or password is wrong. If you used Google before, '
-        'continue with Google.',
+      'INVALID_PASSWORD' => CloudException(
+        tr(
+          'The email or password is wrong. If you used Google before, '
+              'continue with Google.',
+          'ইমেইল বা পাসওয়ার্ড ভুল। আগে Google দিয়ে ঢুকে থাকলে Google দিয়েই চালিয়ে যান।',
+        ),
       ),
-      'INVALID_EMAIL' ||
-      'MISSING_EMAIL' => const CloudException('Check the email address.'),
+      'INVALID_EMAIL' || 'MISSING_EMAIL' => CloudException(
+        tr('Check the email address.', 'ইমেইল ঠিকানাটি দেখে নিন।'),
+      ),
       'WEAK_PASSWORD' ||
-      'PASSWORD_DOES_NOT_MEET_REQUIREMENTS' => const CloudException(
-        'Use a longer password, with 8 characters or more.',
+      'PASSWORD_DOES_NOT_MEET_REQUIREMENTS' => CloudException(
+        tr(
+          'Use a longer password, with 8 characters or more.',
+          'আরও বড় পাসওয়ার্ড দিন, কমপক্ষে ৮ অক্ষরের।',
+        ),
       ),
-      'TOO_MANY_ATTEMPTS_TRY_LATER' => const CloudException(
-        'Too many tries. Wait a few minutes and try again.',
+      'TOO_MANY_ATTEMPTS_TRY_LATER' => CloudException(
+        tr(
+          'Too many tries. Wait a few minutes and try again.',
+          'অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।',
+        ),
       ),
-      'CREDENTIAL_TOO_OLD_LOGIN_AGAIN' => const CloudException(
-        'For safety, sign out, sign in again, and then delete the account.',
+      'CREDENTIAL_TOO_OLD_LOGIN_AGAIN' => CloudException(
+        tr(
+          'For safety, sign out, sign in again, and then delete the account.',
+          'নিরাপত্তার জন্য সাইন আউট করে আবার সাইন ইন করুন, তারপর অ্যাকাউন্ট মুছুন।',
+        ),
       ),
-      'OPERATION_NOT_ALLOWED' || 'CONFIGURATION_NOT_FOUND' =>
-        const CloudException('This way to sign in is not turned on yet.'),
+      'OPERATION_NOT_ALLOWED' || 'CONFIGURATION_NOT_FOUND' => CloudException(
+        tr(
+          'This way to sign in is not turned on yet.',
+          'এভাবে সাইন ইন করা এখনো চালু হয়নি।',
+        ),
+      ),
       'TOKEN_EXPIRED' ||
       'INVALID_REFRESH_TOKEN' ||
       'INVALID_ID_TOKEN' ||
       'USER_DISABLED' ||
-      'USER_NOT_FOUND' => const SignInExpired(),
-      _ => const CloudException('Sign-in did not work. Try again later.'),
+      'USER_NOT_FOUND' => SignInExpired(),
+      _ => CloudException(
+        tr(
+          'Sign-in did not work. Try again later.',
+          'সাইন ইন হয়নি। পরে আবার চেষ্টা করুন।',
+        ),
+      ),
     };
   }
 }

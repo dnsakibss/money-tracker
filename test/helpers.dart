@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/app.dart';
 import 'package:money_tracker/data/database.dart';
+import 'package:money_tracker/logic/language.dart';
 import 'package:money_tracker/services/reminders.dart';
 import 'package:money_tracker/services/user_files.dart';
 import 'package:money_tracker/state/providers.dart';
@@ -55,6 +56,7 @@ Future<AppDatabase> startApp(
   FakeFiles? files,
   bool settle = true,
   bool newUser = false,
+  bool askLanguage = false,
   Future<void> Function(AppDatabase db)? before,
 }) async {
   tester.view.physicalSize = const Size(1080, 2280);
@@ -64,6 +66,8 @@ Future<AppDatabase> startApp(
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = AppDatabase(NativeDatabase.memory());
   await before?.call(db);
+  language = Language.english;
+  if (askLanguage == false) await db.setSetting(languageKey, 'english');
   if (!newUser) await db.setSetting(manualSeenKey, 'yes');
   await tester.pumpWidget(
     ProviderScope(

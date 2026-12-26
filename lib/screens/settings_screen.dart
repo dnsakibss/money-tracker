@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'account_section.dart';
 import 'data_section.dart';
 import 'manual_screen.dart';
@@ -40,10 +42,17 @@ class SettingsScreen extends ConsumerWidget {
       } else if (await reminders.enable(time.hour, time.minute)) {
         await db.setSetting(_reminderKey, '${time.hour}:${time.minute}');
       } else {
-        say('Allow notifications for Money Tracker in your phone settings.');
+        say(
+          tr(
+            'Allow notifications for Money Tracker in your phone settings.',
+            'ফোনের সেটিংসে গিয়ে এই অ্যাপের নোটিফিকেশন চালু করুন।',
+          ),
+        );
       }
     } catch (_) {
-      say('The reminder could not be changed.');
+      say(
+        tr('The reminder could not be changed.', 'রিমাইন্ডার বদলানো যায়নি।'),
+      );
     }
   }
 
@@ -59,72 +68,106 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           leading: CategoryAvatar(c.icon),
-          title: Text(c.name),
-          subtitle: c.archived ? const Text('Hidden') : null,
+          title: Text(c.label),
+          subtitle: c.archived ? Text(tr('Hidden', 'লুকানো')) : null,
           onTap: () => _editCategory(context, c.kind, c),
         ),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           icon: const Icon(Icons.add),
-          label: const Text('Add category'),
+          label: Text(tr('Add category', 'খাত যোগ করুন')),
           onPressed: () => _editCategory(context, kind, null),
         ),
       ),
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            leading: const Icon(Icons.menu_book_outlined),
-            title: const Text('User manual'),
-            subtitle: const Text('How the app works'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (context) =>
-                    ManualScreen(onDone: () => Navigator.pop(context)),
-              ),
-            ),
-          ),
-          // Browsers can't show a reminder at a set time while closed.
-          if (!kIsWeb)
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: const Text('Daily reminder'),
-              subtitle: const Text('A nudge to add what you spent today'),
-              value: time != null,
-              onChanged: (on) =>
-                  _setReminder(context, ref, on ? _defaultTime : null),
-            ),
-          if (time != null)
+      appBar: AppBar(title: Text(tr('Settings', 'সেটিংস'))),
+      body: SmoothScroll(
+        builder: (context, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: const Text('Reminder time'),
-              trailing: Text(
-                time.format(context),
-                style: Theme.of(context).textTheme.titleMedium,
+              leading: const Icon(Icons.menu_book_outlined),
+              title: Text(tr('User manual', 'ব্যবহার নির্দেশিকা')),
+              subtitle: Text(tr('How the app works', 'অ্যাপ যেভাবে কাজ করে')),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) =>
+                      ManualScreen(onDone: () => Navigator.pop(context)),
+                ),
               ),
-              onTap: () async {
-                final picked = await showTimePicker(
-                  context: context,
-                  initialTime: time,
-                );
-                if (picked != null && context.mounted) {
-                  await _setReminder(context, ref, picked);
-                }
-              },
             ),
-          const AccountSection(),
-          const DataSection(),
-          ...section('Spending categories', EntryKind.expense),
-          ...section('Income categories', EntryKind.income),
-          const MadeBy(),
-        ],
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: const Icon(Icons.translate),
+              title: Text(tr('Language', 'ভাষা')),
+              trailing: SegmentedButton<Language>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: Language.bangla, label: Text('বাংলা')),
+                  ButtonSegment(
+                    value: Language.english,
+                    label: Text('English'),
+                  ),
+                ],
+                selected: {language},
+                onSelectionChanged: (picked) async {
+                  await setLanguage(ref, picked.first);
+                  // The reminder that is waiting has its text already.
+                  if (time != null && context.mounted) {
+                    await _setReminder(context, ref, time);
+                  }
+                },
+              ),
+            ),
+            // Browsers can't show a reminder at a set time while closed.
+            if (!kIsWeb)
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                title: Text(tr('Daily reminder', 'প্রতিদিনের রিমাইন্ডার')),
+                subtitle: Text(
+                  tr(
+                    'A nudge to add what you spent today',
+                    'আজকের খরচ লেখার কথা মনে করিয়ে দেবে',
+                  ),
+                ),
+                value: time != null,
+                onChanged: (on) =>
+                    _setReminder(context, ref, on ? _defaultTime : null),
+              ),
+            if (time != null)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                title: Text(tr('Reminder time', 'রিমাইন্ডারের সময়')),
+                trailing: Text(
+                  time.format(context),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: time,
+                  );
+                  if (picked != null && context.mounted) {
+                    await _setReminder(context, ref, picked);
+                  }
+                },
+              ),
+            const AccountSection(),
+            const DataSection(),
+            ...section(
+              tr('Spending categories', 'খরচের খাত'),
+              EntryKind.expense,
+            ),
+            ...section(tr('Income categories', 'আয়ের খাত'), EntryKind.income),
+            const MadeBy(),
+          ],
+        ),
       ),
     );
   }
@@ -150,7 +193,7 @@ class _CategoryDialog extends ConsumerStatefulWidget {
 }
 
 class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
-  late final _name = TextEditingController(text: widget.category?.name);
+  late final _name = TextEditingController(text: widget.category?.label);
   late String _icon = widget.category?.icon ?? 'other';
   String? _error;
 
@@ -167,18 +210,26 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
       (c) =>
           c.id != widget.category?.id &&
           c.kind == widget.kind &&
-          c.name.toLowerCase() == name.toLowerCase(),
+          (c.name.toLowerCase() == name.toLowerCase() ||
+              c.label.toLowerCase() == name.toLowerCase()),
     );
     if (name.isEmpty || taken) {
       setState(
-        () => _error = taken ? 'You already have this one' : 'Enter a name',
+        () => _error = taken
+            ? tr('You already have this one', 'এটি আগে থেকেই আছে')
+            : tr('Enter a name', 'একটি নাম লিখুন'),
       );
       return;
     }
     final db = ref.read(databaseProvider);
     final navigator = Navigator.of(context);
     if (widget.category case final c?) {
-      await db.updateCategory(c.id, name: name, icon: _icon);
+      await db.updateCategory(
+        c.id,
+        // A translated built-in name that wasn't changed stays built in.
+        name: name == c.label ? c.name : name,
+        icon: _icon,
+      );
     } else {
       await db.addCategory(name, _icon, widget.kind);
     }
@@ -196,7 +247,11 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
   Widget build(BuildContext context) {
     final category = widget.category;
     return AlertDialog(
-      title: Text(category == null ? 'New category' : 'Edit category'),
+      title: Text(
+        category == null
+            ? tr('New category', 'নতুন খাত')
+            : tr('Edit category', 'খাত বদলান'),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -208,7 +263,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: tr('Name', 'নাম'),
                 counterText: '',
                 errorText: _error,
               ),
@@ -236,10 +291,13 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
               ],
             ),
             if (category != null && !category.archived)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
-                  'Hiding a category removes its budget. Past entries stay.',
+                  tr(
+                    'Hiding a category removes its budget. Past entries stay.',
+                    'খাত লুকালে তার বাজেট মুছে যাবে। আগের এন্ট্রি থাকবে।',
+                  ),
                 ),
               ),
           ],
@@ -249,13 +307,17 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
         if (category != null)
           TextButton(
             onPressed: _toggleArchived,
-            child: Text(category.archived ? 'Show again' : 'Hide'),
+            child: Text(
+              category.archived
+                  ? tr('Show again', 'আবার দেখান')
+                  : tr('Hide', 'লুকান'),
+            ),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel', 'বাতিল')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('Save', 'সেভ করুন'))),
       ],
     );
   }

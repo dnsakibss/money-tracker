@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../state/providers.dart';
 import '../widgets/ribbon.dart';
@@ -32,7 +33,23 @@ class _WelcomeState extends ConsumerState<Welcome>
     duration: const Duration(milliseconds: 2400),
   );
   late final _unroll = _part(0, 0.45, Curves.easeInOutCubic);
+
+  /// 0 while it is showing, 1 while it leaves, and 2 when it is gone.
+  final _status = ValueNotifier(0);
   bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      final v = _controller.value;
+      _status.value = v < _leaveAt
+          ? 0
+          : v < 1
+          ? 1
+          : 2;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -42,12 +59,16 @@ class _WelcomeState extends ConsumerState<Welcome>
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
     } else {
-      _controller.forward();
+      // The first frame also loads the fonts. Move only once it is out.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.forward();
+      });
     }
   }
 
   @override
   void dispose() {
+    _status.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -63,31 +84,54 @@ class _WelcomeState extends ConsumerState<Welcome>
       );
 
   static String _greeting() => switch (DateTime.now().hour) {
-    >= 5 && < 12 => 'Good morning',
-    >= 12 && < 17 => 'Good afternoon',
-    _ => 'Good evening',
+    >= 5 && < 12 => tr('Good morning', 'শুভ সকাল'),
+    >= 12 && < 17 => tr('Good afternoon', 'শুভ অপরাহ্ন'),
+    _ => tr('Good evening', 'শুভ সন্ধ্যা'),
   };
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      widget.child,
-      AnimatedBuilder(
-        animation: _controller,
-        builder: (context, screen) =>
-            _controller.isCompleted ? const SizedBox.shrink() : screen!,
-        child: _screen(context),
+  Widget build(BuildContext context) {
+    final leaving = _part(_leaveAt, 1, Curves.easeInOutCubic);
+    return AnimatedBuilder(
+      animation: _status,
+      child: _screen(context),
+      builder: (context, screen) => Stack(
+        fit: StackFit.expand,
+        children: [
+          // Ready underneath, but not drawn or moving before it can be seen.
+          Offstage(
+            key: const ValueKey('app'),
+            offstage: _status.value == 0,
+            child: TickerMode(enabled: _status.value == 2, child: widget.child),
+          ),
+          if (_status.value < 2)
+            AnimatedBuilder(
+              animation: leaving,
+              child: screen,
+              // Lifts like a curtain. Moving it is cheaper than fading it.
+              builder: (context, screen) => FractionalTranslation(
+                translation: Offset(0, -leaving.value),
+                child: screen,
+              ),
+            ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 
   Widget _screen(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final summary = ref.watch(monthViewProvider).value?.summary;
-    final message = summary == null || summary.isEmpty || summary.left < 0
-        ? 'See where your money goes'
-        : 'You have ${formatMoney(summary.left, whole: true)} left this month';
+    final asked = ref.watch(languageProvider) != null;
+    final message = !asked
+        ? 'খরচের খাতা, Money Tracker'
+        : summary == null || summary.isEmpty || summary.left < 0
+        ? tr('See where your money goes', 'দেখুন টাকা কোথায় যায়')
+        : tr(
+            'You have ${formatMoney(summary.left, whole: true)} left this month',
+            'এ মাসে আপনার ${formatMoney(summary.left, whole: true)} বাকি আছে',
+          );
 
     Widget rise(Animation<double> animation, Widget child) => FadeTransition(
       opacity: animation,
@@ -100,8 +144,7 @@ class _WelcomeState extends ConsumerState<Welcome>
       ),
     );
 
-    return FadeTransition(
-      opacity: ReverseAnimation(_part(_leaveAt, 1, Curves.easeInOut)),
+    return RepaintBoundary(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _skip,
@@ -117,20 +160,19 @@ class _WelcomeState extends ConsumerState<Welcome>
                     height: 220,
                     child: OverflowBox(
                       maxWidth: MediaQuery.sizeOf(context).width,
-                      child: AnimatedBuilder(
-                        animation: _unroll,
-                        builder: (context, _) => Ribbon(
-                          slices: _wholeRibbon,
-                          progress: _unroll.value,
-                        ),
-                      ),
+                      child: Ribbon(slices: _wholeRibbon, unroll: _unroll),
                     ),
                   ),
                   const SizedBox(height: 28),
                   rise(
                     _part(0.12, 0.35),
                     Text(
-                      '${_greeting()}, welcome',
+                      asked
+                          ? tr(
+                              '${_greeting()}, welcome',
+                              '${_greeting()}, স্বাগতম',
+                            )
+                          : 'স্বাগতম, welcome',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium,
                     ),

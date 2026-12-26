@@ -15,3 +15,7 @@ void saveThemeForStart(String theme) {}
 void openGoogleSignIn(String clientId) => throw UnsupportedError('Web only');
 
 String? takeGoogleAnswer() => null;
+
+String? get languageAtStart => null;
+
+void saveLanguageForStart(String language) {}

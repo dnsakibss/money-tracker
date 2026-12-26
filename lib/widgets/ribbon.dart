@@ -1,5 +1,8 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' show PointMode, VertexMode, Vertices;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/summary.dart';
@@ -39,6 +42,12 @@ const _onBlack = [
 Color spectrum(BuildContext context, double at) =>
     _spectrum(Theme.of(context).brightness, at);
 
+/// The colours of [slice], for a gradient.
+List<Color> sliceColors(BuildContext context, Slice slice) => [
+  for (var i = 0; i <= 5; i++)
+    spectrum(context, slice.start + (slice.end - slice.start) * i / 5),
+];
+
 Color _spectrum(Brightness brightness, double at) {
   final colors = brightness == Brightness.dark ? _onBlack : _onWhite;
   final x = at.clamp(0.0, 1.0) * (colors.length - 1);
@@ -50,11 +59,11 @@ Color _spectrum(Brightness brightness, double at) {
 ///
 /// Its width is the income. Each coloured band is a category, as wide as what
 /// was spent on it, and the grey threads are what is left.
-class Ribbon extends StatelessWidget {
+class Ribbon extends StatefulWidget {
   const Ribbon({
     required this.slices,
     this.spentShare = 1,
-    this.progress = 1,
+    this.unroll,
     super.key,
   });
 
@@ -63,41 +72,109 @@ class Ribbon extends StatelessWidget {
   /// The part of the income that is spent, 0..1.
   final double spentShare;
 
-  /// How far it has unrolled, 0..1.
-  final double progress;
+  /// How far it has unrolled, 0..1. Without it, it unrolls when it appears.
+  final Animation<double>? unroll;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _RibbonPainter(
-        slices: slices,
-        spentShare: spentShare,
-        progress: progress,
-        brightness: Theme.of(context).brightness,
-        thread: Theme.of(context).colorScheme.outline,
-      ),
-    ),
-  );
+  State<Ribbon> createState() => _RibbonState();
 }
 
-class _RibbonPainter extends CustomPainter {
-  _RibbonPainter({
+class _RibbonState extends State<Ribbon> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOutCubic,
+  );
+  _RibbonShape? _shape;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    MediaQuery.disableAnimationsOf(context)
+        ? _controller.value = 1
+        : _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _shape?.dispose();
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          final old = _shape;
+          if (old == null ||
+              old.size != size ||
+              old.brightness != theme.brightness ||
+              old.spentShare != widget.spentShare ||
+              !listEquals(old.slices, widget.slices)) {
+            old?.dispose();
+            _shape = _RibbonShape(
+              size: size,
+              slices: widget.slices,
+              spentShare: widget.spentShare,
+              brightness: theme.brightness,
+            );
+          }
+          return CustomPaint(
+            size: size,
+            painter: _RibbonPainter(
+              _shape!,
+              theme.colorScheme.outline,
+              widget.unroll ?? _curve,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The ribbon worked out once for a size, so that a frame only has to draw it.
+class _RibbonShape {
+  _RibbonShape({
+    required this.size,
     required this.slices,
     required this.spentShare,
-    required this.progress,
     required this.brightness,
-    required this.thread,
-  });
+  }) {
+    _buildBands();
+    final free = ((1 - spentShare) * 26).round();
+    for (var i = 0; i < free; i++) {
+      _addLine(threads, spentShare + (1 - spentShare) * (i + 0.5) / free);
+    }
+  }
 
   static const _threads = 72;
   static const _steps = 48;
 
+  final Size size;
   final List<Slice> slices;
   final double spentShare;
-  final double progress;
   final Brightness brightness;
-  final Color thread;
+
+  /// All the coloured bands as one mesh of triangles.
+  Vertices? bands;
+
+  /// Thin lines over the edges of the bands, because a mesh has rough edges.
+  final edges = <(Path, Color)>[];
+  final threads = Path();
+
+  void dispose() => bands?.dispose();
 
   /// Height of the ribbon at [x], as a part of its widest place.
   static double _open(double x) =>
@@ -107,103 +184,109 @@ class _RibbonPainter extends CustomPainter {
       0.5 + 0.16 * math.sin(2 * math.pi * (x * 0.8 + 0.08));
 
   /// Where the thread at [across] (0..1) is at [x] (0..1).
-  static Offset _at(double x, double across, Size size) => Offset(
+  Offset _at(double x, double across) => Offset(
     x * size.width,
     size.height * (_middle(x) + (across - 0.5) * 0.66 * _open(x)),
   );
 
-  static Path _band(double from, double to, Size size) {
-    final path = Path();
-    for (var i = 0; i <= _steps; i++) {
-      final p = _at(i / _steps, from, size);
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+  void _addLine(Path path, double across) {
+    for (var s = 0; s <= _steps; s++) {
+      final p = _at(s / _steps, across);
+      s == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
     }
-    for (var i = _steps; i >= 0; i--) {
-      final p = _at(i / _steps, to, size);
-      path.lineTo(p.dx, p.dy);
-    }
-    return path..close();
   }
+
+  /// [color] as it looks at [x]: lit where the ribbon is open, and in shadow
+  /// where it folds.
+  Color _shade(Color color, double x, int thread) {
+    final dark = brightness == Brightness.dark;
+    final open = _open(x);
+    final silk = math.sin(thread * 1.9 + x * 8.4) * 0.05;
+    return open > 0.65
+        ? Color.lerp(
+            color,
+            Colors.white,
+            ((open - 0.65) * (dark ? 0.7 : 0.45) + silk).clamp(0, 1),
+          )!
+        : Color.lerp(
+            color,
+            dark ? Colors.black : const Color(0xFF3A3A3A),
+            ((0.65 - open) * (dark ? 1.5 : 0.7) + silk).clamp(0, 1),
+          )!;
+  }
+
+  void _buildBands() {
+    final points = <Offset>[];
+    final colors = <Color>[];
+    final corners = <int>[];
+    for (final slice in slices) {
+      final from = slice.start * spentShare;
+      final end = slice.end * spentShare;
+      // A gap between categories, unless the band is too thin for one.
+      final to = end - math.min(0.008, (end - from) / 4);
+      Color at(double part) =>
+          _spectrum(brightness, slice.start + (slice.end - slice.start) * part);
+      final count = math.max(1, ((to - from) * _threads).round());
+      for (var i = 0; i < count; i++) {
+        final color = at((i + 0.5) / count);
+        for (var s = 0; s <= _steps; s++) {
+          final x = s / _steps;
+          final shaded = _shade(color, x, i);
+          points
+            ..add(_at(x, from + (to - from) * i / count))
+            ..add(_at(x, from + (to - from) * (i + 1) / count));
+          colors
+            ..add(shaded)
+            ..add(shaded);
+          if (s == _steps) continue;
+          final n = points.length - 2;
+          corners.addAll([n, n + 1, n + 2, n + 1, n + 2, n + 3]);
+        }
+      }
+      for (final (across, part) in [(from, 0.0), (to, 1.0)]) {
+        final path = Path();
+        _addLine(path, across);
+        edges.add((path, at(part)));
+      }
+    }
+    if (points.isEmpty) return;
+    bands = Vertices(
+      VertexMode.triangles,
+      points,
+      colors: colors,
+      indices: corners,
+    );
+  }
+}
+
+class _RibbonPainter extends CustomPainter {
+  _RibbonPainter(this.shape, this.thread, this.unroll) : super(repaint: unroll);
+
+  final _RibbonShape shape;
+  final Color thread;
+  final Animation<double> unroll;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas
-      ..save()
-      ..clipRect(Rect.fromLTWH(0, 0, size.width * progress, size.height));
-
-    final bounds = Offset.zero & size;
-    final dark = brightness == Brightness.dark;
-    final fold = dark ? Colors.black : const Color(0xFF3A3A3A);
-    for (final slice in slices) {
-      final from = slice.start * spentShare;
-      // A hairline between categories, unless the band is too thin for one.
-      final to = slice.end * spentShare;
-      final gap = math.min(0.008, (to - from) / 4);
-      final count = math.max(1, ((to - from) * _threads).round());
-      for (var i = 0; i < count; i++) {
-        final a = from + (to - gap - from) * i / count;
-        final b = from + (to - gap - from) * (i + 1) / count;
-        final color = _spectrum(
-          brightness,
-          slice.start + (slice.end - slice.start) * (i + 0.5) / count,
-        );
-        // Lit where the ribbon is open, in shadow where it folds.
-        final paint = Paint()
-          ..shader = LinearGradient(
-            colors: [
-              for (var s = 0; s <= 12; s++)
-                () {
-                  final open = _open(s / 12);
-                  final silk = math.sin(i * 1.9 + s * 0.7) * 0.05;
-                  return open > 0.65
-                      ? Color.lerp(
-                          color,
-                          Colors.white,
-                          ((open - 0.65) * (dark ? 0.7 : 0.45) + silk).clamp(
-                            0,
-                            1,
-                          ),
-                        )!
-                      : Color.lerp(
-                          color,
-                          fold,
-                          ((0.65 - open) * (dark ? 1.5 : 0.7) + silk).clamp(
-                            0,
-                            1,
-                          ),
-                        )!;
-                }(),
-            ],
-            stops: [for (var s = 0; s <= 12; s++) s / 12],
-          ).createShader(bounds);
-        canvas.drawPath(_band(a, math.min(b + 0.008, to - gap), size), paint);
-      }
-    }
-
-    // What is left: threads that nothing has coloured yet.
+    if (unroll.value <= 0) return;
+    canvas.clipRect(
+      Rect.fromLTWH(0, 0, size.width * unroll.value, size.height),
+    );
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = thread;
-    final free = ((1 - spentShare) * 26).round();
-    for (var i = 0; i < free; i++) {
-      final across = spentShare + (1 - spentShare) * (i + 0.5) / free;
-      final path = Path();
-      for (var s = 0; s <= _steps; s++) {
-        final p = _at(s / _steps, across, size);
-        s == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      ..strokeWidth = 1;
+    if (shape.bands case final bands?) {
+      canvas.drawVertices(bands, BlendMode.dst, Paint());
+      for (final (path, color) in shape.edges) {
+        canvas.drawPath(path, line..color = color);
       }
-      canvas.drawPath(path, line);
     }
-    canvas.restore();
+    canvas.drawPath(shape.threads, line..color = thread);
   }
 
   @override
   bool shouldRepaint(_RibbonPainter old) =>
-      old.progress != progress ||
-      old.spentShare != spentShare ||
-      old.brightness != brightness ||
-      old.slices.toString() != slices.toString();
+      old.shape != shape || old.thread != thread || old.unroll != unroll;
 }
 
 /// The part of the income that is spent, 0..1.
@@ -220,26 +303,48 @@ class DotGrid extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _DotPainter(Theme.of(context).colorScheme.outlineVariant),
-    child: child,
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _DotPainter(Theme.of(context).colorScheme.outlineVariant),
+          ),
+        ),
+      ),
+      child,
+    ],
   );
 }
 
 class _DotPainter extends CustomPainter {
   _DotPainter(this.color);
 
+  static const _step = 24.0;
+
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const step = 24.0;
-    final paint = Paint()..color = color.withValues(alpha: 0.4);
-    for (var x = step / 2; x < size.width; x += step) {
-      for (var y = step / 2; y < size.height; y += step) {
-        canvas.drawCircle(Offset(x, y), 0.8, paint);
+    final columns = (size.width / _step + 0.5).floor();
+    final rows = (size.height / _step + 0.5).floor();
+    final points = Float32List(columns * rows * 2);
+    var i = 0;
+    for (var x = 0; x < columns; x++) {
+      for (var y = 0; y < rows; y++) {
+        points[i++] = (x + 0.5) * _step;
+        points[i++] = (y + 0.5) * _step;
       }
     }
+    // One call for all of them. A call for each was most of a frame.
+    canvas.drawRawPoints(
+      PointMode.points,
+      points,
+      Paint()
+        ..color = color.withValues(alpha: 0.4)
+        ..strokeWidth = 1.5,
+    );
   }
 
   @override

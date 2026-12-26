@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../logic/language.dart';
 import 'auth.dart';
 import 'config.dart';
 import 'record.dart';
@@ -182,12 +183,25 @@ class FirestoreStore implements CloudStore {
 
   static CloudException _problem(http.Response response) =>
       switch (response.statusCode) {
-        401 => const SignInExpired(),
-        403 => const CloudException('This account may not read its entries.'),
-        429 => const CloudException(
-          'The free daily limit is used up. Syncing continues tomorrow.',
+        401 => SignInExpired(),
+        403 => CloudException(
+          tr(
+            'This account may not read its entries.',
+            'এই অ্যাকাউন্ট থেকে এন্ট্রি পড়া যাচ্ছে না।',
+          ),
         ),
-        _ => const CloudException('The server had a problem. Try again later.'),
+        429 => CloudException(
+          tr(
+            'The free daily limit is used up. Syncing continues tomorrow.',
+            'আজকের ফ্রি সীমা শেষ। আগামীকাল আবার সিঙ্ক হবে।',
+          ),
+        ),
+        _ => CloudException(
+          tr(
+            'The server had a problem. Try again later.',
+            'সার্ভারে সমস্যা হয়েছে। পরে আবার চেষ্টা করুন।',
+          ),
+        ),
       };
 
   static Map<String, Object?> _encode(CloudRecord r) => {

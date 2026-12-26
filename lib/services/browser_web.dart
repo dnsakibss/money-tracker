@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 import '../cloud/auth.dart';
 import '../cloud/config.dart';
 import '../data/database.dart' show newUid;
+import '../logic/language.dart';
 
 bool get _isIos {
   final nav = web.window.navigator;
@@ -65,6 +66,14 @@ void saveThemeForStart(String theme) {
   web.document.documentElement?.setAttribute('data-theme', theme);
 }
 
+const _languageKey = 'money-tracker-language';
+
+/// The chosen language, kept outside the database like the theme.
+String? get languageAtStart => web.window.localStorage.getItem(_languageKey);
+
+void saveLanguageForStart(String language) =>
+    web.window.localStorage.setItem(_languageKey, language);
+
 const _googleKey = 'money-tracker-google';
 const _answerKey = 'money-tracker-google-answer';
 
@@ -112,7 +121,12 @@ String? takeGoogleAnswer() {
       _nonce(token) == expected[1]) {
     return token;
   }
-  throw const CloudException('Google sign-in did not work. Try again.');
+  throw CloudException(
+    tr(
+      'Google sign-in did not work. Try again.',
+      'Google দিয়ে সাইন ইন হয়নি। আবার চেষ্টা করুন।',
+    ),
+  );
 }
 
 Object? _nonce(String token) {

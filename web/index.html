@@ -36,6 +36,11 @@
 <body>
   <div id="loading">Opening Money Tracker…</div>
   <script>
+    if (localStorage.getItem('money-tracker-language') === 'bangla') {
+      document.documentElement.lang = 'bn';
+      document.title = 'খরচের খাতা';
+      document.getElementById('loading').textContent = 'খরচের খাতা খুলছে…';
+    }
     addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
     // Keeps a copy of the app on the phone, so it opens without internet.
     if ('serviceWorker' in navigator) {

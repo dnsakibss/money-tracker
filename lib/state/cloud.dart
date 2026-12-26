@@ -8,6 +8,7 @@ import '../cloud/config.dart';
 import '../cloud/store.dart';
 import '../cloud/sync.dart';
 import '../data/database.dart';
+import '../logic/language.dart';
 import '../services/google_sign_in.dart';
 import 'providers.dart';
 
@@ -120,8 +121,11 @@ class Cloud extends Notifier<CloudState> {
     if (before != null && before.userId != account.userId) {
       // Two people's entries must never be mixed.
       throw CloudException(
-        'The entries on this phone belong to ${before.email}. '
-        'Sign in with that account, or sign out of it first.',
+        tr(
+          'The entries on this phone belong to ${before.email}. '
+              'Sign in with that account, or sign out of it first.',
+          'এই ফোনের এন্ট্রি ${before.email} অ্যাকাউন্টের। সেই অ্যাকাউন্ট দিয়ে সাইন ইন করুন, অথবা আগে সেটি থেকে সাইন আউট করুন।',
+        ),
       );
     }
     // Entries made before the first sign-in go into the account.
@@ -165,7 +169,10 @@ class Cloud extends Notifier<CloudState> {
     } on CloudException catch (e) {
       problem = e.message;
     } catch (_) {
-      problem = 'Syncing stopped. Try again later.';
+      problem = tr(
+        'Syncing stopped. Try again later.',
+        'সিঙ্ক থেমে গেছে। পরে আবার চেষ্টা করুন।',
+      );
     }
     _running = null;
     if (!ref.mounted) return;
@@ -202,9 +209,12 @@ class Cloud extends Notifier<CloudState> {
     try {
       await _store.deleteAll(account);
     } on CloudException {
-      throw const CloudException(
-        'The account is deleted, but some entries could not be removed from '
-        'the server. Nobody can open them any more.',
+      throw CloudException(
+        tr(
+          'The account is deleted, but some entries could not be removed from '
+              'the server. Nobody can open them any more.',
+          'অ্যাকাউন্ট মুছে গেছে, তবে সার্ভার থেকে কিছু এন্ট্রি সরানো যায়নি। সেগুলো আর কেউ খুলতে পারবে না।',
+        ),
       );
     } finally {
       await _forget(clear: false);

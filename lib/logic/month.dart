@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'language.dart';
 
 /// Drops the time of day.
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -24,9 +24,9 @@ class Month implements Comparable<Month> {
   /// Sortable form used in the database, such as `2026-12`.
   String get key => '$year-${month.toString().padLeft(2, '0')}';
 
-  String get label => DateFormat('MMMM y').format(first);
-  String get name => DateFormat('MMMM').format(first);
-  String get shortLabel => DateFormat('MMM').format(first);
+  String get label => '$name ${localDigits(year)}';
+  String get name => monthName(month);
+  String get shortLabel => shortMonthName(month);
 
   @override
   int compareTo(Month other) => first.compareTo(other.first);

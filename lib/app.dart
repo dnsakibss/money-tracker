@@ -1,25 +1,46 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'logic/language.dart';
 import 'screens/home_shell.dart';
 import 'screens/manual_screen.dart';
 import 'screens/welcome.dart';
 import 'state/providers.dart';
+import 'widgets/motion.dart';
+import 'widgets/picker_texts.dart';
+import 'widgets/theme_reveal.dart';
 
 class MoneyTrackerApp extends ConsumerWidget {
   const MoneyTrackerApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    title: 'Money Tracker',
-    debugShowCheckedModeBanner: false,
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
-    themeMode: ref.watch(themeModeProvider),
-    themeAnimationDuration: const Duration(milliseconds: 400),
-    themeAnimationCurve: Curves.easeInOut,
-    home: const Welcome(child: ManualFirst(child: HomeShell())),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref
+      ..watch(languageProvider)
+      ..listen(languageProvider, (_, _) {
+        // Texts are plain strings, so build everything that shows one again.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          void rebuild(Element element) => element
+            ..markNeedsBuild()
+            ..visitChildren(rebuild);
+          if (context.mounted) (context as Element).visitChildren(rebuild);
+        });
+      });
+    return MaterialApp(
+      title: appName,
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: [PickerTexts.delegate(language)],
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
+      // ThemeReveal does the transition.
+      themeAnimationDuration: Duration.zero,
+      builder: (context, child) => ThemeReveal(child: child!),
+      home: const Welcome(child: ManualFirst(child: HomeShell())),
+    );
+  }
 }
 
 /// Black ink on white, or white ink on black. Colour is left to the ribbon,
@@ -67,7 +88,12 @@ ThemeData _theme(Brightness brightness) {
     shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: corner)),
     minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
     textStyle: const WidgetStatePropertyAll(
-      TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w500),
+      TextStyle(
+        fontFamily: 'Geist',
+        fontFamilyFallback: ['Noto Sans Bengali'],
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
     ),
   );
   final theme = ThemeData(
@@ -89,6 +115,14 @@ ThemeData _theme(Brightness brightness) {
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: colors.outlineVariant),
       ),
+    ),
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: platform == TargetPlatform.iOS
+              ? const CupertinoPageTransitionsBuilder()
+              : const LightPageTransitions(),
+      },
     ),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     filledButtonTheme: FilledButtonThemeData(style: button),
@@ -136,8 +170,11 @@ ThemeData _theme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: corner),
     ),
   );
-  TextStyle? tight(TextStyle? style, double spacing) =>
-      style?.copyWith(fontWeight: FontWeight.w500, letterSpacing: spacing);
+  TextStyle? tight(TextStyle? style, double spacing) => style?.copyWith(
+    fontWeight: FontWeight.w500,
+    // Bangla letters join up, so they can't be moved closer.
+    letterSpacing: isBangla ? 0 : spacing,
+  );
   final text = theme.textTheme;
   return theme.copyWith(
     textTheme: text.copyWith(

@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+import 'dart:ui' show PointMode;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import 'motion.dart';
@@ -34,6 +39,52 @@ const categoryIcons = <String, IconData>{
 
 IconData iconFor(String key) => categoryIcons[key] ?? Icons.more_horiz;
 
+/// The name of the app with its mark, for the top bar.
+class Brand extends StatelessWidget {
+  const Brand({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              '৳',
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.onPrimary,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              appName,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Who made the app, shown at the end of a screen.
 class MadeBy extends StatelessWidget {
   const MadeBy({super.key});
@@ -44,7 +95,7 @@ class MadeBy extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 32),
       child: Text(
-        'Made by Nazmus Sakib Sami',
+        tr('Made by Nazmus Sakib Sami', 'তৈরি করেছেন Nazmus Sakib Sami'),
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
@@ -76,8 +127,9 @@ class CategoryAvatar extends StatelessWidget {
 
 extension Figures on TextStyle {
   /// For amounts: every digit is equally wide, so columns line up.
+  /// Bangla digits come from another font, so there only the comma would change.
   TextStyle get figures =>
-      copyWith(fontFamily: 'Geist Mono', letterSpacing: -0.5);
+      isBangla ? this : copyWith(fontFamily: 'Geist Mono', letterSpacing: -0.5);
 }
 
 /// Colour, icon and words for a budget, so the state never rests on colour.
@@ -93,17 +145,17 @@ extension Figures on TextStyle {
     BudgetState.fine => (
       color: colors.primary,
       icon: Icons.check_circle_outline,
-      label: '$left left',
+      label: tr('$left left', '$left বাকি'),
     ),
     BudgetState.close => (
       color: dark ? const Color(0xFFFFB95C) : const Color(0xFF9A5B00),
       icon: Icons.warning_amber,
-      label: 'Only $left left',
+      label: tr('Only $left left', 'মাত্র $left বাকি'),
     ),
     BudgetState.over => (
       color: colors.error,
       icon: Icons.error_outline,
-      label: '$left over',
+      label: tr('$left over', '$left বেশি'),
     ),
   };
 }
@@ -130,8 +182,9 @@ class AmountBar extends StatelessWidget {
         child: CustomPaint(
           painter: _TickPainter(
             value: shown,
-            from: slice == null ? plain : spectrum(context, slice!.start),
-            to: slice == null ? plain : spectrum(context, slice!.end),
+            colors: slice == null
+                ? [plain, plain]
+                : sliceColors(context, slice!),
             rest: colors.surfaceContainerHighest,
           ),
         ),
@@ -141,16 +194,10 @@ class AmountBar extends StatelessWidget {
 }
 
 class _TickPainter extends CustomPainter {
-  _TickPainter({
-    required this.value,
-    required this.from,
-    required this.to,
-    required this.rest,
-  });
+  _TickPainter({required this.value, required this.colors, required this.rest});
 
   final double value;
-  final Color from;
-  final Color to;
+  final List<Color> colors;
   final Color rest;
 
   @override
@@ -158,30 +205,39 @@ class _TickPainter extends CustomPainter {
     const tick = 3.0;
     const step = 5.0;
     final count = ((size.width + step - tick) / step).floor();
+    if (count < 1) return;
     // Something was spent, so at least one tick shows it.
     final filled = value <= 0 ? 0 : (value * count).round().clamp(1, count);
-    for (var i = 0; i < count; i++) {
-      final on = i < filled;
-      final height = on ? size.height : size.height / 2;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(i * step, (size.height - height) / 2, tick, height),
-          const Radius.circular(1),
-        ),
-        Paint()
-          ..color = on
-              ? Color.lerp(from, to, filled < 2 ? 0 : i / (filled - 1))!
-              : rest,
-      );
+
+    // Two calls, one for the coloured ticks and one for the rest.
+    void ticks(int from, int to, double height, Paint paint) {
+      if (from == to) return;
+      final points = Float32List((to - from) * 4);
+      for (var i = from; i < to; i++) {
+        points.setAll((i - from) * 4, [
+          i * step + tick / 2,
+          (size.height - height) / 2,
+          i * step + tick / 2,
+          (size.height + height) / 2,
+        ]);
+      }
+      canvas.drawRawPoints(PointMode.lines, points, paint..strokeWidth = tick);
     }
+
+    ticks(filled, count, size.height / 2, Paint()..color = rest);
+    ticks(
+      0,
+      filled,
+      size.height,
+      Paint()
+        ..shader = LinearGradient(colors: colors)
+            .createShader(Rect.fromLTWH(0, 0, filled * step + 1, size.height)),
+    );
   }
 
   @override
   bool shouldRepaint(_TickPainter old) =>
-      old.value != value ||
-      old.from != from ||
-      old.to != to ||
-      old.rest != rest;
+      old.value != value || old.rest != rest || !listEquals(old.colors, colors);
 }
 
 class SectionTitle extends StatelessWidget {
@@ -295,7 +351,9 @@ class _AmountDialogState extends State<_AmountDialog> {
   void _save() {
     final amount = parseMoney(_controller.text);
     if (amount == null) {
-      setState(() => _error = 'Enter an amount above 0');
+      setState(
+        () => _error = tr('Enter an amount above 0', '০-এর বেশি টাকা লিখুন'),
+      );
       return;
     }
     Navigator.pop<AmountAnswer>(context, (amount: amount));
@@ -324,13 +382,13 @@ class _AmountDialogState extends State<_AmountDialog> {
       if (widget.current != null)
         TextButton(
           onPressed: () => Navigator.pop<AmountAnswer>(context, (amount: null)),
-          child: const Text('Remove'),
+          child: Text(tr('Remove', 'সরান')),
         ),
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel', 'বাতিল')),
       ),
-      FilledButton(onPressed: _save, child: const Text('Save')),
+      FilledButton(onPressed: _save, child: Text(tr('Save', 'সেভ করুন'))),
     ],
   );
 }

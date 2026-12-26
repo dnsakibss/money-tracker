@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:money_tracker/logic/language.dart';
+
 import 'helpers.dart';
 
 Future<void> settleDatabase(WidgetTester tester) async {
@@ -223,6 +225,69 @@ void main() {
     expect(find.text('Add'), findsOneWidget);
     // Also not after everything is deleted.
     expect(await db.getSetting('manual_seen'), isNotNull);
+    await stopApp(tester, db);
+  });
+
+  testWidgets('it asks for the language, and Settings changes it', (
+    tester,
+  ) async {
+    final db = await startApp(tester, askLanguage: true);
+    addTearDown(() => language = Language.english);
+    expect(find.text('Which language do you want?'), findsOneWidget);
+    await tester.tap(find.text('বাংলা'));
+    await settleDatabase(tester);
+    expect(find.text('খরচের খাতা'), findsOneWidget);
+    expect(find.text('ডিসেম্বর ২০২৬'), findsOneWidget);
+
+    await tester.tap(find.text('যোগ করুন'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('অন্য দিন'));
+    await tester.pumpAndSettle();
+    expect(find.text('তারিখ বেছে নিন'), findsOneWidget);
+    expect(find.text('২২'), findsOneWidget);
+    await tester.tap(find.text('বাতিল'));
+    await tester.pumpAndSettle();
+    // Both kinds of digits can be typed.
+    await tester.enterText(find.byKey(const Key('amount')), '১২৫০');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'খাবার'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('সেভ করুন'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('সেভ করুন'));
+    await settleDatabase(tester);
+    expect(find.text('৳১,২৫০'), findsWidgets);
+
+    await tester.tap(find.byTooltip('সেটিংস'));
+    await tester.pumpAndSettle();
+    // Saving a built-in category unchanged keeps it translatable.
+    await tester.scrollUntilVisible(
+      find.text('বাজার'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('বাজার'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('সেভ করুন'));
+    await settleDatabase(tester);
+    await tester.scrollUntilVisible(
+      find.text('English'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await settleDatabase(tester);
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Groceries'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Money Tracker'), findsOneWidget);
+    expect(find.text('৳1,250'), findsWidgets);
     await stopApp(tester, db);
   });
 

@@ -1,4 +1,5 @@
 import '../data/database.dart';
+import '../logic/language.dart';
 import 'auth.dart';
 import 'store.dart';
 
@@ -28,8 +29,11 @@ class Sync {
         continue;
       }
     }
-    throw const CloudException(
-      'Some changes could not be saved online. Try again later.',
+    throw CloudException(
+      tr(
+        'Some changes could not be saved online. Try again later.',
+        'কিছু পরিবর্তন অনলাইনে সেভ হয়নি। পরে আবার চেষ্টা করুন।',
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ and how much you can still spend while meeting a savings goal.
 - **Budgets:** a monthly limit per category, with a warning from 80%.
 - **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
 - **Ribbon:** the month's income as a ribbon. Each coloured band is a category, and the grey threads are what is left.
+- **Language:** Bangla or English, asked once and changed in Settings. In Bangla the app is called খরচের খাতা.
 - **Theme:** a button at the top switches between white and black.
 - **User manual:** opens for new people only, and for anyone from Settings.
 - **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
@@ -40,6 +41,10 @@ tool/build_web.sh
 This fills `site`, which is committed. Vercel publishes that folder as it is
 (`vercel.json`), because it can't build Flutter apps itself. Run the script and
 commit `site` after changing the app. Keep the same web address: entries are tied to it.
+
+Chrome and Edge run the WebAssembly build, which draws faster. Safari and Firefox run
+the JavaScript build. Don't add cross-origin isolation headers: they can change where
+the browser keeps the entries.
 
 On an iPhone, open the address in Safari, tap Share, then Add to Home Screen, and
 use the app from there. It works offline, and entries stay in that phone's browser
@@ -88,6 +93,9 @@ that key: Android only installs an update that is signed with the same one.
 | `lib/state` | Riverpod providers that join the two for the screens |
 | `lib/screens`, `lib/widgets` | The interface |
 | `lib/services` | The daily reminder, and saving and opening files |
+
+Every text is written as `tr('English', 'বাংলা')` (`lib/logic/language.dart`), so add both
+when you add one. Built-in categories are stored in English and translated when shown.
 
 Amounts are stored as whole paisa, and dates as plain days such as `2026-12-25`.
 When you change a table in a released app, raise `schemaVersion` and add a migration.

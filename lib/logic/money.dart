@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'language.dart';
+
 /// Amounts are whole numbers of paisa (100 paisa = 1 taka), so sums are exact.
 const paisaPerTaka = 100;
 
@@ -17,7 +19,9 @@ String formatMoney(int paisa, {bool whole = false}) {
   if (whole) abs = (abs / paisaPerTaka).round() * paisaPerTaka;
   final rest = abs % paisaPerTaka;
   final decimals = rest == 0 ? '' : '.${rest.toString().padLeft(2, '0')}';
-  return '${abs == 0 ? '' : sign}৳${_taka.format(abs ~/ paisaPerTaka)}$decimals';
+  return localDigits(
+    '${abs == 0 ? '' : sign}৳${_taka.format(abs ~/ paisaPerTaka)}$decimals',
+  );
 }
 
 /// Plain text for an amount field, such as `1250` or `1250.50`.

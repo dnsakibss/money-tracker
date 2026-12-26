@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 
+import '../logic/language.dart';
 import '../logic/money.dart';
 import 'database.dart';
 
@@ -86,8 +87,11 @@ class Backup {
   /// Reads a backup file and checks all of it, so that a damaged file is
   /// refused before anything on the phone changes.
   factory Backup.parse(Uint8List bytes) {
-    const damaged = BackupException(
-      'This is not a Money Tracker backup, or the file is damaged.',
+    final damaged = BackupException(
+      tr(
+        'This is not a Money Tracker backup, or the file is damaged.',
+        'এটি খরচের খাতার ব্যাকআপ নয়, অথবা ফাইলটি নষ্ট।',
+      ),
     );
     final Object? json;
     try {
@@ -99,8 +103,11 @@ class Backup {
     final version = json['version'];
     if (version is! int) throw damaged;
     if (version > _version) {
-      throw const BackupException(
-        'This backup is from a newer version of the app. Update the app first.',
+      throw BackupException(
+        tr(
+          'This backup is from a newer version of the app. Update the app first.',
+          'এই ব্যাকআপ অ্যাপের নতুন সংস্করণের। আগে অ্যাপ আপডেট করুন।',
+        ),
       );
     }
 
@@ -225,12 +232,17 @@ class Backup {
         return byDay != 0 ? byDay : a.id.compareTo(b.id);
       });
     final lines = [
-      'Date,Type,Category,Amount (BDT),Note',
+      tr(
+        'Date,Type,Category,Amount (BDT),Note',
+        'তারিখ,ধরন,খাত,পরিমাণ (টাকা),নোট',
+      ),
       for (final e in sorted)
         [
           _day.toSql(e.day),
-          names[e.categoryId]!.kind == EntryKind.expense ? 'Spent' : 'Income',
-          _csvText(names[e.categoryId]!.name),
+          names[e.categoryId]!.kind == EntryKind.expense
+              ? tr('Spent', 'খরচ')
+              : tr('Income', 'আয়'),
+          _csvText(names[e.categoryId]!.label),
           moneyInputText(e.amount),
           _csvText(e.note),
         ].join(','),

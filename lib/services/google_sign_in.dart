@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
 import '../cloud/auth.dart';
+import '../logic/language.dart';
 import 'browser.dart';
 
 /// Asks Google who the user is.
@@ -28,7 +29,12 @@ class GoogleAccounts {
       return result.authenticationTokens.idToken;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw const CloudException('Google sign-in did not work. Try again.');
+      throw CloudException(
+        tr(
+          'Google sign-in did not work. Try again.',
+          'Google দিয়ে সাইন ইন হয়নি। আবার চেষ্টা করুন।',
+        ),
+      );
     }
   }
 

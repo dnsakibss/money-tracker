@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../services/browser.dart';
 import '../state/providers.dart';
 import 'motion.dart';
+import 'theme_reveal.dart';
 
 /// Switches between the white and the black theme, and remembers the choice.
 class ThemeButton extends ConsumerWidget {
@@ -13,8 +15,13 @@ class ThemeButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return IconButton(
-      tooltip: dark ? 'White theme' : 'Black theme',
+      tooltip: dark
+          ? tr('White theme', 'সাদা থিম')
+          : tr('Black theme', 'কালো থিম'),
       onPressed: () {
+        final button = context.findRenderObject()! as RenderBox;
+        ThemeReveal.maybeOf(context)
+            ?.hold(button.localToGlobal(button.size.center(Offset.zero)));
         final next = dark ? 'light' : 'dark';
         saveThemeForStart(next);
         ref.read(databaseProvider).setSetting(themeKey, next);

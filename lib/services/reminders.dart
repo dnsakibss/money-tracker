@@ -4,6 +4,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../logic/language.dart';
+
 /// The daily "add today's spending" notification.
 class Reminders {
   static const _id = 1;
@@ -57,13 +59,16 @@ class Reminders {
     }
     await _plugin.zonedSchedule(
       id: _id,
-      title: 'Did you spend anything today?',
-      body: 'Add it now while you remember. It takes a few seconds.',
+      title: tr('Did you spend anything today?', 'আজ কি কিছু খরচ করেছেন?'),
+      body: tr(
+        'Add it now while you remember. It takes a few seconds.',
+        'মনে থাকতেই লিখে রাখুন। কয়েক সেকেন্ড লাগবে।',
+      ),
       scheduledDate: next,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_reminder',
-          'Daily reminder',
+          tr('Daily reminder', 'প্রতিদিনের রিমাইন্ডার'),
           channelDescription: 'Reminds you to add the day\'s spending',
         ),
         iOS: DarwinNotificationDetails(),

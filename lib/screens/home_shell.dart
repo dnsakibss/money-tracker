@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/language.dart';
 import '../logic/month.dart';
 import '../services/browser.dart';
 import '../state/cloud.dart';
@@ -68,55 +69,59 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (view.hasError) {
       return EmptyState(
         icon: Icons.error_outline,
-        title: 'Your data could not be opened',
-        body: 'Close the app and open it again.\n\n${view.error}',
+        title: tr('Your data could not be opened', 'আপনার তথ্য খোলা যায়নি'),
+        body: tr(
+          'Close the app and open it again.\n\n${view.error}',
+          'অ্যাপ বন্ধ করে আবার খুলুন।\n\n${view.error}',
+        ),
       );
     }
     final v = _shown = view.value ?? _shown;
     if (v == null) return const SizedBox.shrink();
     final key = ValueKey((_tab, v.summary.month));
-    return AnimatedSwitcher(
-      duration: motion(context, const Duration(milliseconds: 300)),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: child.key == key
-            ? SlideTransition(
-                position: Tween(
-                  begin: Offset(0.12 * _from, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              )
-            : child,
-      ),
-      child: KeyedSubtree(
-        key: key,
-        child: switch (_tab) {
-          0 => MonthTab(summary: v.summary, tips: v.tips),
-          1 => EntriesTab(entries: v.summary.entries),
-          2 => BudgetsTab(summary: v.summary),
-          _ => SavingsTab(summary: v.summary, tips: v.tips),
-        },
-      ),
+    return Appear(
+      key: key,
+      from: Offset(32.0 * _from, 0),
+      child: switch (_tab) {
+        0 => MonthTab(summary: v.summary, tips: v.tips),
+        1 => EntriesTab(entries: v.summary.entries),
+        2 => BudgetsTab(summary: v.summary),
+        _ => SavingsTab(summary: v.summary, tips: v.tips),
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(monthViewProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 720;
     ref.listen(selectedMonthProvider, (before, now) {
       _from = before == null || now.compareTo(before) >= 0 ? 1 : -1;
     });
     return Scaffold(
       appBar: AppBar(
-        title: const _MonthSwitcher(),
-        centerTitle: true,
+        // Beside the name on a computer, and under it on a phone.
+        toolbarHeight: 64,
+        leadingWidth: wide ? 280 : 0,
+        leading: wide
+            ? const Padding(padding: EdgeInsets.only(left: 20), child: Brand())
+            : const SizedBox.shrink(),
+        title: wide ? const _MonthSwitcher() : const Brand(),
+        titleSpacing: 16,
+        centerTitle: wide,
+        bottom: wide
+            ? null
+            : const PreferredSize(
+                preferredSize: Size.fromHeight(48),
+                child: SizedBox(
+                  height: 48,
+                  child: Center(child: _MonthSwitcher()),
+                ),
+              ),
         actions: [
           const ThemeButton(),
           IconButton(
-            tooltip: 'Settings',
+            tooltip: tr('Settings', 'সেটিংস'),
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => Navigator.push(
               context,
@@ -144,7 +149,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showEntrySheet(context),
         icon: const Icon(Icons.add),
-        label: const Text('Add'),
+        label: Text(tr('Add', 'যোগ করুন')),
       ),
       bottomNavigationBar: DecoratedBox(
         position: DecorationPosition.foreground,
@@ -158,22 +163,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: _openTab,
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.pie_chart_outline),
               selectedIcon: Icon(Icons.pie_chart),
-              label: 'Month',
+              label: tr('Month', 'মাস'),
             ),
-            NavigationDestination(icon: Icon(Icons.list_alt), label: 'Entries'),
+            NavigationDestination(
+              icon: Icon(Icons.list_alt),
+              label: tr('Entries', 'এন্ট্রি'),
+            ),
             NavigationDestination(
               icon: Icon(Icons.speed_outlined),
               selectedIcon: Icon(Icons.speed),
-              label: 'Budgets',
+              label: tr('Budgets', 'বাজেট'),
             ),
             NavigationDestination(
               icon: Icon(Icons.savings_outlined),
               selectedIcon: Icon(Icons.savings),
-              label: 'Savings',
+              label: tr('Savings', 'সঞ্চয়'),
             ),
           ],
         ),
@@ -193,9 +201,12 @@ class _HomeScreenNotice extends StatelessWidget {
       color: colors.tertiaryContainer,
       padding: const EdgeInsets.all(16),
       child: Text(
-        'Before you add anything, tap Share in Safari, then "Add to Home '
-        'Screen", and open the app from there. Entries you add in this tab '
-        'do not move with it.',
+        tr(
+          'Before you add anything, tap Share in Safari, then "Add to Home '
+              'Screen", and open the app from there. Entries you add in this tab '
+              'do not move with it.',
+          'কিছু যোগ করার আগে Safari-তে Share চাপুন, তারপর "Add to Home Screen" চাপুন এবং সেখান থেকে অ্যাপ খুলুন। এই ট্যাবে যোগ করা এন্ট্রি সেখানে যাবে না।',
+        ),
         style: TextStyle(color: colors.onTertiaryContainer),
       ),
     );
@@ -213,7 +224,7 @@ class _MonthSwitcher extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Previous month',
+          tooltip: tr('Previous month', 'আগের মাস'),
           icon: const Icon(Icons.chevron_left),
           onPressed: () => notifier.move(-1),
         ),
@@ -222,7 +233,7 @@ class _MonthSwitcher extends ConsumerWidget {
             borderRadius: BorderRadius.circular(8),
             onTap: () => notifier.select(Month.of(ref.read(todayProvider))),
             child: Tooltip(
-              message: 'Go to this month',
+              message: tr('Go to this month', 'চলতি মাসে যান'),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: FittedBox(
@@ -236,7 +247,7 @@ class _MonthSwitcher extends ConsumerWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Next month',
+          tooltip: tr('Next month', 'পরের মাস'),
           icon: const Icon(Icons.chevron_right),
           onPressed: () => notifier.move(1),
         ),
