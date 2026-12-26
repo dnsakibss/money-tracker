@@ -1,26 +1,83 @@
-# Money Tracker
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png">
+  <img src="docs/banner-light.png" alt="Money Tracker, called খরচের খাতা in Bangla. See where your money goes each month, and what you can still spend." width="100%">
+</picture>
 
-A Flutter app for Android and iOS that shows where your money goes each month
-and how much you can still spend while meeting a savings goal.
+<h3 align="center"><a href="https://spendingmoney.vercel.app/">Open the app</a></h3>
 
-- **Month:** income, spending, what is left, spending by category, and the last six months.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-1.7-0d0d0d" alt="Version 1.7">
+  <img src="https://img.shields.io/badge/runs_on-Android_and_web-0d0d0d" alt="Runs on Android and the web">
+  <img src="https://img.shields.io/badge/built_with-Flutter-1f7fdb?logo=flutter&logoColor=white" alt="Built with Flutter">
+  <img src="https://img.shields.io/badge/accounts-Firebase-e8451f?logo=firebase&logoColor=white" alt="Accounts with Firebase">
+  <img src="https://img.shields.io/badge/language-বাংলা_and_English-12845a" alt="In Bangla and English">
+</p>
+
+Money Tracker is a spending diary in taka. Write down what you earn and spend, and it
+shows where the month's money went, how much is left, and how much you can spend each
+day and still reach your savings goal.
+
+**বাংলায়:** খরচের খাতায় আয় ও খরচ লিখে রাখুন। মাসের টাকা কোথায় গেল, কত বাকি আছে, আর দিনে কত খরচ
+করলে সঞ্চয়ের লক্ষ্যে পৌঁছাবেন, অ্যাপ তা দেখাবে।
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens-dark.png">
+  <img src="docs/screens-light.png" alt="Four screens of the app: the month, the entries by day, the budgets and the savings goal" width="100%">
+</picture>
+
+<sub>The pictures show sample data.</sub>
+
+## The money ribbon
+
+<img src="docs/demo.gif" alt="Scrolling the month, switching between white and black, and moving between the tabs" width="270" align="right">
+
+The ribbon at the top of each month is your income. Every coloured band is a spending
+category, and a wider band means more money went there. The grey threads are what you
+have left, so they thin out as you spend.
+
+**What it does**
+
+- **Month:** income, spending, what is left, and the last six months side by side.
 - **Entries:** everything you added, by day. Tap to edit, swipe left to delete.
-- **Budgets:** a monthly limit per category, with a warning from 80%.
-- **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
-- **Ribbon:** the month's income as a ribbon. Each coloured band is a category, and the grey threads are what is left.
-- **Language:** Bangla or English, asked once and changed in Settings. In Bangla the app is called খরচের খাতা.
-- **Theme:** a button at the top switches between white and black.
-- **User manual:** opens for new people only, and for anyone from Settings.
-- **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
+- **Budgets:** a monthly limit for any category, with a warning from 80%.
+- **Savings:** a goal, a safe amount to spend each day, and tips from your own entries.
+- **Bangla or English:** the whole app, including dates and numbers.
+- **White or black:** one button at the top.
+- **Works offline:** no internet or account needed.
+- **Accounts:** sign in with Google or email to see the same entries on every device.
+- **Backup:** save everything to a file, bring it back, or export a spreadsheet.
+- **Reminder:** a daily nudge on Android.
 
-Data is stored in SQLite on the phone, and the app works without internet or an
-account. People who sign in with Google or an email also get their entries saved
-online in Firebase and kept the same on all their phones. See [Accounts](#accounts).
-Android cloud backup is turned off. Settings can save a backup file wherever
-you choose, restore from one, and export all entries as CSV. On iPhone, the app's data is part of the
-phone's normal iCloud or computer backup.
+<br clear="right">
 
-## Run it
+## Get it
+
+| Device | How |
+|---|---|
+| Computer | Open [spendingmoney.vercel.app](https://spendingmoney.vercel.app/) |
+| iPhone | Open the same address in Safari, tap Share, then Add to Home Screen |
+| Android | Open the same address in Chrome, or [build the app](#run-it-yourself) |
+
+## Your data
+
+Entries are saved on your own device first. They go online only if you sign in, and then
+only your account can open them. Android cloud backup is turned off. If you use an iPhone
+build, its data is part of the phone's normal iCloud or computer backup.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  A[Screens] <--> B[Riverpod providers]
+  B <--> C[(SQLite on the device)]
+  B --> D[Totals and tips]
+  C <-->|only when signed in| E[Firebase]
+```
+
+Flutter draws the same app on Android and the web. The device's own database is always
+the one in use, and Firebase only keeps devices the same.
+
+## Run it yourself
 
 Install [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or later, connect a phone, then:
 
@@ -32,7 +89,8 @@ flutter run
 Building for iPhone needs a Mac with Xcode. Open `ios/Runner.xcworkspace` once
 and choose your Apple account under Signing & Capabilities.
 
-## Web app
+<details>
+<summary><b>Publishing the web app</b></summary>
 
 ```sh
 tool/build_web.sh
@@ -53,7 +111,10 @@ storage. There is no daily reminder in the web app.
 `web/sqlite3.wasm` and `web/drift_worker.js` come from the `sqlite3` 3.9.4 and
 `drift` 2.36.0 releases. Replace them when you upgrade those packages.
 
-## Accounts
+</details>
+
+<details>
+<summary><b>Accounts and syncing</b></summary>
 
 The app talks to Firebase Authentication and Cloud Firestore over their REST
 APIs. `lib/cloud/config.dart` names the Firebase project. While it is empty, the
@@ -74,7 +135,10 @@ firebase emulators:exec --project demo-money --only auth,firestore \
   "FIREBASE_EMULATOR=127.0.0.1 flutter test test/firebase_test.dart"
 ```
 
-## Work on it
+</details>
+
+<details>
+<summary><b>Tests, release builds and folders</b></summary>
 
 ```sh
 flutter test
@@ -100,4 +164,8 @@ when you add one. Built-in categories are stored in English and translated when 
 Amounts are stored as whole paisa, and dates as plain days such as `2026-12-25`.
 When you change a table in a released app, raise `schemaVersion` and add a migration.
 
-Made by Nazmus Sakib Sami.
+</details>
+
+---
+
+<p align="center">Made by <b>Nazmus Sakib Sami</b></p>
