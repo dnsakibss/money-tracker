@@ -12,8 +12,8 @@ class CloudConfig {
     this.emulatorHost = '',
   });
 
-  /// The settings of this app, or null until the project is set up. The app
-  /// then works without accounts.
+  /// The settings of this app. Without a project it is null, and the app works
+  /// without accounts.
   static const CloudConfig? app = _projectId == ''
       ? null
       : CloudConfig(
@@ -25,17 +25,17 @@ class CloudConfig {
 
   static const _projectId = String.fromEnvironment(
     'FIREBASE_PROJECT',
-    defaultValue: '',
+    defaultValue: 'money-tracker-a6d01',
   );
   static const _apiKey = String.fromEnvironment(
     'FIREBASE_API_KEY',
-    defaultValue: '',
+    defaultValue: 'AIzaSyCHVHCnBQzUu2MHD1me38iliAYO7A33ex4',
   );
 
   /// The "Web client" that Firebase creates when Google sign-in is turned on.
   static const _googleClientId = String.fromEnvironment(
     'FIREBASE_GOOGLE_CLIENT_ID',
-    defaultValue: '',
+    defaultValue: '222052232584-pul1joj2v99f95a6lsds1gu4e5blkcqh.apps.googleusercontent.com',
   );
 
   final String projectId;
