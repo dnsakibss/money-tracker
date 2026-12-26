@@ -38,7 +38,7 @@ class SavingsTab extends ConsumerWidget {
       primary: false,
       padding: tabPadding,
       children: [
-        _GoalCard(summary, onEdit: edit),
+        Lively(child: _GoalCard(summary, onEdit: edit)),
         const SectionTitle('Tips from your spending'),
         if (tips.isEmpty)
           const EmptyState(
@@ -129,7 +129,7 @@ class _GoalCard extends StatelessWidget {
               ),
               Text(
                 '${formatMoney(summary.safePerDay, whole: true)} a day',
-                style: theme.textTheme.headlineSmall,
+                style: theme.textTheme.headlineSmall?.figures,
               ),
               Text(
                 '${formatMoney(summary.safeToSpend < 0 ? 0 : summary.safeToSpend, whole: true)}'

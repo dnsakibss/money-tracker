@@ -354,6 +354,9 @@ class AppDatabase extends _$AppDatabase {
     return entry.id;
   });
 
+  Future<bool> hasEntries() async =>
+      await (select(entries)..limit(1)).getSingleOrNull() != null;
+
   Future<void> updateEntry(Entry entry) => transaction(() async {
     await update(entries).replace(entry);
     await _touch(['e:${entry.uid}']);

@@ -9,6 +9,7 @@ import '../logic/tips.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/ribbon.dart';
 import '../widgets/tip_card.dart';
 import 'category_sheet.dart';
 
@@ -65,64 +66,97 @@ class _LeftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final on = colors.onPrimaryContainer;
     final over = summary.left < 0;
 
     Widget part(String label, int amount) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              formatMoney(amount),
-              style: theme.textTheme.titleMedium?.copyWith(color: on),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    return Card(
-      color: colors.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              over ? 'Overspent' : 'Left',
-              style: theme.textTheme.titleSmall?.copyWith(color: on),
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
+            const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Grow(
-                value: summary.left.abs().toDouble(),
-                builder: (context, shown) => Text(
-                  // Counts in whole taka and ends on the exact amount.
-                  formatMoney(
-                    shown.round(),
-                    whole: shown.round() != summary.left.abs(),
-                  ),
-                  semanticsLabel: formatMoney(summary.left.abs()),
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: on,
-                    fontWeight: FontWeight.w600,
+              child: Text(
+                formatMoney(amount),
+                style: theme.textTheme.titleMedium?.figures,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DotGrid(
+            child: SizedBox(
+              height: 152,
+              width: double.infinity,
+              child: ExcludeSemantics(
+                child: Grow(
+                  value: 1,
+                  builder: (context, shown) => Ribbon(
+                    slices: spendingSlices(summary),
+                    spentShare: spentShare(summary),
+                    progress: shown,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  over ? 'Overspent' : 'Left',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: over ? colors.error : colors.onSurfaceVariant,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Grow(
+                    value: summary.left.abs().toDouble(),
+                    builder: (context, shown) => Text(
+                      // Counts in whole taka and ends on the exact amount.
+                      formatMoney(
+                        shown.round(),
+                        whole: shown.round() != summary.left.abs(),
+                      ),
+                      semanticsLabel: formatMoney(summary.left.abs()),
+                      style: theme.textTheme.displayMedium?.figures.copyWith(
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(),
+          IntrinsicHeight(
+            child: Row(
               children: [
                 part('Income', summary.income),
-                const SizedBox(width: 16),
+                const VerticalDivider(width: 1),
                 part('Spent', summary.spent),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -139,13 +173,14 @@ class _CategoryBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final largest = summary.byCategory.first.amount;
+    final slices = spendingSlices(summary);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           children: [
-            for (final c in summary.byCategory)
+            for (final (i, c) in summary.byCategory.indexed)
               InkWell(
                 onTap: () => showCategorySheet(context, summary, c),
                 child: Padding(
@@ -173,24 +208,28 @@ class _CategoryBars extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Text(
                                   formatMoney(c.amount),
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: theme.textTheme.bodyLarge?.figures,
                                 ),
                                 SizedBox(
                                   width: 44,
                                   child: Text(
                                     _share(c.amount, summary.spent),
                                     textAlign: TextAlign.end,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
+                                    style: theme.textTheme.bodySmall?.figures
+                                        .copyWith(
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            AmountBar(value: c.amount / largest),
+                            AmountBar(
+                              value: c.amount / largest,
+                              slice: slices[i],
+                            ),
                             if (c.state != null && c.state != BudgetState.fine)
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),
@@ -323,18 +362,26 @@ class _TrendChart extends StatelessWidget {
                           barRods: [
                             BarChartRodData(
                               toY: t.spent * grown,
-                              width: 24,
+                              width: 28,
                               // The month on screen stands out from the rest.
-                              color: i == trend.length - 1
-                                  ? colors.primary
-                                  : colors.outlineVariant,
+                              color: colors.surfaceContainerHighest,
+                              gradient: i == trend.length - 1
+                                  ? LinearGradient(
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                      colors: [
+                                        for (var c = 0; c < 6; c++)
+                                          spectrum(context, 1 - c / 5),
+                                      ],
+                                    )
+                                  : null,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(4),
                               ),
                               label: BarChartRodLabel(
                                 show: t.spent > 0 && grown == 1,
                                 text: _short(t.spent),
-                                style: theme.textTheme.labelSmall,
+                                style: theme.textTheme.labelSmall?.figures,
                               ),
                             ),
                           ],

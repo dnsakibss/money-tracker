@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/browser.dart';
+import '../state/cloud.dart';
 import '../state/providers.dart';
 import '../widgets/motion.dart';
+import '../widgets/ribbon.dart';
+import 'sign_in_screen.dart';
 
-const manualSeenKey = 'manual_seen';
-
-/// Shows the user manual before [child] the first time the app is used.
+/// Shows the user manual before [child] to someone who is new to the app.
+/// Anyone who has entries here or an account goes straight to [child].
 class ManualFirst extends ConsumerWidget {
   const ManualFirst({required this.child, super.key});
 
@@ -16,20 +18,36 @@ class ManualFirst extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Starts syncing when the app opens, and finishes a sign-in with Google.
+    ref.listen(cloudProvider, (_, _) {});
     final settings = ref.watch(settingsProvider);
+    final usedBefore = ref.watch(usedBeforeProvider);
     // Stay blank for the moment it takes to know. On an error, [child] says so.
-    if (settings.isLoading && !settings.hasValue) {
+    if (!settings.hasError &&
+        !usedBefore.hasError &&
+        !(settings.hasValue && usedBefore.hasValue)) {
       return const Scaffold(body: SizedBox.shrink());
     }
-    final seen =
-        settings.hasError || settings.value!.containsKey(manualSeenKey);
+    final skip =
+        settings.hasError ||
+        (usedBefore.value ?? true) ||
+        settings.value!.containsKey(manualSeenKey);
     return AnimatedSwitcher(
       duration: motion(context, const Duration(milliseconds: 400)),
-      child: seen
+      child: skip
           ? child
           : ManualScreen(
               onDone: () =>
                   ref.read(databaseProvider).setSetting(manualSeenKey, 'yes'),
+              // Signing in marks the manual as seen, so this screen goes away.
+              onSignIn: ref.watch(cloudConfigProvider) == null
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SignInScreen(),
+                      ),
+                    ),
             ),
     );
   }
@@ -81,8 +99,9 @@ List<_Page> _pages() => [
     title: 'See your month',
     points: [
       (
-        Icons.account_balance_wallet_outlined,
-        'Left is your income minus what you spent.',
+        Icons.gesture,
+        'The ribbon is your income. Each colour is a category you spent on, '
+            'and the grey threads are what is left.',
       ),
       (
         Icons.bar_chart,
@@ -149,9 +168,12 @@ List<_Page> _pages() => [
 
 /// The user manual, one short page at a time.
 class ManualScreen extends StatefulWidget {
-  const ManualScreen({required this.onDone, super.key});
+  const ManualScreen({required this.onDone, this.onSignIn, super.key});
 
   final VoidCallback onDone;
+
+  /// Offered on the first page to people who already have an account.
+  final VoidCallback? onSignIn;
 
   @override
   State<ManualScreen> createState() => _ManualScreenState();
@@ -186,82 +208,89 @@ class _ManualScreenState extends State<ManualScreen> {
     final colors = Theme.of(context).colorScheme;
     final last = _page == _all.length - 1;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: TextButton(
-                      onPressed: widget.onDone,
-                      child: Text(last ? 'Close' : 'Skip'),
+      body: DotGrid(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: TextButton(
+                        onPressed: widget.onDone,
+                        child: Text(last ? 'Close' : 'Skip'),
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: PageView(
-                    controller: _controller,
-                    onPageChanged: (page) => setState(() => _page = page),
-                    children: [for (final page in _all) _PageView(page)],
+                  Expanded(
+                    child: PageView(
+                      controller: _controller,
+                      onPageChanged: (page) => setState(() => _page = page),
+                      children: [for (final page in _all) _PageView(page)],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _page == 0
-                              ? null
-                              : TextButton(
-                                  onPressed: () => _move(-1),
-                                  child: const Text('Back'),
-                                ),
-                        ),
-                      ),
-                      Semantics(
-                        label: 'Page ${_page + 1} of ${_all.length}',
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < _all.length; i++)
-                              AnimatedContainer(
-                                duration: motion(
-                                  context,
-                                  const Duration(milliseconds: 250),
-                                ),
-                                width: i == _page ? 20 : 8,
-                                height: 8,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: i == _page
-                                      ? colors.primary
-                                      : colors.outlineVariant,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FilledButton(
-                            onPressed: last ? widget.onDone : () => _move(1),
-                            child: Text(last ? 'Start' : 'Next'),
+                  if (_page == 0 && widget.onSignIn != null)
+                    TextButton(
+                      onPressed: widget.onSignIn,
+                      child: const Text('I already use this app. Sign in'),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _page == 0
+                                ? null
+                                : TextButton(
+                                    onPressed: () => _move(-1),
+                                    child: const Text('Back'),
+                                  ),
                           ),
                         ),
-                      ),
-                    ],
+                        Semantics(
+                          label: 'Page ${_page + 1} of ${_all.length}',
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < _all.length; i++)
+                                AnimatedContainer(
+                                  duration: motion(
+                                    context,
+                                    const Duration(milliseconds: 250),
+                                  ),
+                                  width: i == _page ? 20 : 8,
+                                  height: 8,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: i == _page
+                                        ? colors.primary
+                                        : colors.outlineVariant,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton(
+                              onPressed: last ? widget.onDone : () => _move(1),
+                              child: Text(last ? 'Start' : 'Next'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -290,18 +319,13 @@ class _PageView extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(page.icon, size: 36, color: colors.onPrimaryContainer),
           ),
         ),
         const SizedBox(height: 24),
-        Text(
-          page.title,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text(page.title, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 24),
         for (final (icon, text) in page.points)
           Padding(

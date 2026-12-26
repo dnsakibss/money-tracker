@@ -54,6 +54,22 @@ final settingsProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(databaseProvider).watchSettings(),
 );
 
+/// Set once the user manual was read or skipped, or someone signed in.
+const manualSeenKey = 'manual_seen';
+
+/// Whether this app was already in use when it opened. Such people don't need
+/// the manual, also not after they delete their entries or sign out.
+final usedBeforeProvider = FutureProvider<bool>((ref) async {
+  final db = ref.watch(databaseProvider);
+  if (await db.getSetting(manualSeenKey) != null) return true;
+  if (await db.getSetting(accountKey) == null && !await db.hasEntries()) {
+    return false;
+  }
+  await db.setSetting(manualSeenKey, 'yes');
+  return true;
+});
+
+const accountKey = 'account';
 const themeKey = 'theme';
 
 /// The phone's own theme until the user picks one with the theme button.

@@ -3,6 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/money.dart';
 import '../state/providers.dart';
+import '../widgets/ribbon.dart';
+
+const _wholeRibbon = <Slice>[
+  (start: 0, end: 0.34),
+  (start: 0.34, end: 0.6),
+  (start: 0.6, end: 0.8),
+  (start: 0.8, end: 1),
+];
 
 /// Greets the user when the app opens, then fades to reveal [child].
 /// A tap skips it, and it stays away when the phone is set to reduce motion.
@@ -23,6 +31,7 @@ class _WelcomeState extends ConsumerState<Welcome>
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   );
+  late final _unroll = _part(0, 0.45, Curves.easeInOutCubic);
   bool _started = false;
 
   @override
@@ -104,21 +113,15 @@ class _WelcomeState extends ConsumerState<Welcome>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  ScaleTransition(
-                    scale: _part(0, 0.25, Curves.easeOutBack),
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Text(
-                        '৳',
-                        style: theme.textTheme.displayMedium?.copyWith(
-                          color: colors.onPrimary,
-                          fontWeight: FontWeight.w700,
+                  SizedBox(
+                    height: 220,
+                    child: OverflowBox(
+                      maxWidth: MediaQuery.sizeOf(context).width,
+                      child: AnimatedBuilder(
+                        animation: _unroll,
+                        builder: (context, _) => Ribbon(
+                          slices: _wholeRibbon,
+                          progress: _unroll.value,
                         ),
                       ),
                     ),
@@ -129,9 +132,7 @@ class _WelcomeState extends ConsumerState<Welcome>
                     Text(
                       '${_greeting()}, welcome',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: theme.textTheme.headlineMedium,
                     ),
                   ),
                   const SizedBox(height: 8),

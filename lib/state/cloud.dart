@@ -46,8 +46,6 @@ class CloudState {
 
 /// The signed-in account, and when to sync it.
 class Cloud extends Notifier<CloudState> {
-  static const _accountKey = 'account';
-
   late AppDatabase _db;
   late AuthApi _auth;
   late CloudStore _store;
@@ -80,7 +78,7 @@ class Cloud extends Notifier<CloudState> {
   }
 
   Future<void> _start() async {
-    final account = Account.decode(await _db.getSetting(_accountKey));
+    final account = Account.decode(await _db.getSetting(accountKey));
     if (!ref.mounted) return;
     if (account != null) state = CloudState(account: account);
     try {
@@ -128,7 +126,8 @@ class Cloud extends Notifier<CloudState> {
     }
     // Entries made before the first sign-in go into the account.
     if (before == null) await Sync.startOver(_db);
-    await _db.setSetting(_accountKey, account.encode());
+    await _db.setSetting(accountKey, account.encode());
+    await _db.setSetting(manualSeenKey, 'yes');
     if (!ref.mounted) return;
     state = CloudState(account: account);
     unawaited(sync());
@@ -215,7 +214,7 @@ class Cloud extends Notifier<CloudState> {
   Future<void> _forget({required bool clear}) async {
     _soon?.cancel();
     await _db.transaction(() async {
-      await _db.removeSetting(_accountKey);
+      await _db.removeSetting(accountKey);
       await Sync.startOver(_db);
       if (clear) await _db.clearForSignOut();
     });

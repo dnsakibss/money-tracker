@@ -213,10 +213,28 @@ void main() {
     await stopApp(tester, db);
   });
 
+  testWidgets('someone who has entries never sees the manual', (tester) async {
+    final db = await startApp(
+      tester,
+      newUser: true,
+      before: (db) => db.addEntry(amount: 100, categoryId: 1, day: testToday),
+    );
+    expect(find.text('Next'), findsNothing);
+    expect(find.text('Add'), findsOneWidget);
+    // Also not after everything is deleted.
+    expect(await db.getSetting('manual_seen'), isNotNull);
+    await stopApp(tester, db);
+  });
+
   testWidgets('tapping a category lists its entries', (tester) async {
     final db = await startApp(tester);
     await add(tester, '300', 'Food');
     await add(tester, '500', 'Food');
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Food')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Food'));
     await tester.pumpAndSettle();
     expect(find.text('Food in December'), findsOneWidget);

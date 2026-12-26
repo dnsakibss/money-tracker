@@ -224,7 +224,10 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                         ? IconButton.styleFrom(
                             backgroundColor: Theme.of(context)
                                 .colorScheme
-                                .secondaryContainer,
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
                           )
                         : null,
                     icon: Icon(value),

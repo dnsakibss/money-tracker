@@ -195,7 +195,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             autofocus: widget.item == null,
             keyboardType: moneyKeyboard,
             inputFormatters: [moneyInputFormatter],
-            style: theme.textTheme.headlineMedium,
+            style: theme.textTheme.headlineMedium?.figures,
             decoration: InputDecoration(
               labelText: 'Amount',
               prefixText: '৳ ',

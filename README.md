@@ -7,8 +7,9 @@ and how much you can still spend while meeting a savings goal.
 - **Entries:** everything you added, by day. Tap to edit, swipe left to delete.
 - **Budgets:** a monthly limit per category, with a warning from 80%.
 - **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
+- **Ribbon:** the month's income as a ribbon. Each coloured band is a category, and the grey threads are what is left.
 - **Theme:** a button at the top switches between white and black.
-- **User manual:** opens the first time, and again from Settings.
+- **User manual:** opens for new people only, and for anyone from Settings.
 - **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
 
 Data is stored in SQLite on the phone, and the app works without internet or an

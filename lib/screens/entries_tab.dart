@@ -84,8 +84,8 @@ class _EntryTile extends ConsumerWidget {
         subtitle: note.isEmpty ? null : Text(note),
         trailing: Text(
           '${item.isExpense ? '' : '+'}${formatMoney(item.amount)}',
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: item.isExpense ? null : theme.colorScheme.primary,
+          style: theme.textTheme.titleMedium?.figures.copyWith(
+            fontWeight: item.isExpense ? FontWeight.w400 : FontWeight.w600,
           ),
         ),
         onTap: () => showEntrySheet(context, item: item),

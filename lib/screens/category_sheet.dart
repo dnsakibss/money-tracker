@@ -63,7 +63,7 @@ class _CategorySheet extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             formatMoney(spend.amount),
-            style: theme.textTheme.headlineMedium?.copyWith(
+            style: theme.textTheme.headlineMedium?.figures.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -92,7 +92,7 @@ class _CategorySheet extends StatelessWidget {
               subtitle: Text(DateFormat('EEEE, d MMMM').format(e.day)),
               trailing: Text(
                 formatMoney(e.amount),
-                style: theme.textTheme.titleMedium,
+                style: theme.textTheme.titleMedium?.figures,
               ),
               onTap: () => Navigator.pop(context, e),
             ),

@@ -120,7 +120,7 @@ class _BudgetCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             formatMoney(spent),
-                            style: theme.textTheme.titleMedium,
+                            style: theme.textTheme.titleMedium?.figures,
                           ),
                         ],
                       ),

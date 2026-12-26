@@ -7,6 +7,7 @@ import '../state/cloud.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/ribbon.dart';
 import '../widgets/theme_button.dart';
 import 'budgets_tab.dart';
 import 'entries_tab.dart';
@@ -104,8 +105,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Starts syncing when the app opens, if someone is signed in.
-    ref.listen(cloudProvider, (_, _) {});
     final view = ref.watch(monthViewProvider);
     ref.listen(selectedMonthProvider, (before, now) {
       _from = before == null || now.compareTo(before) >= 0 ? 1 : -1;
@@ -126,46 +125,58 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (needsHomeScreen) const _HomeScreenNotice(),
-          Expanded(
-            // Keeps lines a comfortable length on a computer screen.
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: _body(view),
+      body: DotGrid(
+        child: Column(
+          children: [
+            if (needsHomeScreen) const _HomeScreenNotice(),
+            Expanded(
+              // Keeps lines a comfortable length on a computer screen.
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: _body(view),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showEntrySheet(context),
         icon: const Icon(Icons.add),
         label: const Text('Add'),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _openTab,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.pie_chart_outline),
-            selectedIcon: Icon(Icons.pie_chart),
-            label: 'Month',
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
-          NavigationDestination(icon: Icon(Icons.list_alt), label: 'Entries'),
-          NavigationDestination(
-            icon: Icon(Icons.speed_outlined),
-            selectedIcon: Icon(Icons.speed),
-            label: 'Budgets',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.savings_outlined),
-            selectedIcon: Icon(Icons.savings),
-            label: 'Savings',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _openTab,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.pie_chart_outline),
+              selectedIcon: Icon(Icons.pie_chart),
+              label: 'Month',
+            ),
+            NavigationDestination(icon: Icon(Icons.list_alt), label: 'Entries'),
+            NavigationDestination(
+              icon: Icon(Icons.speed_outlined),
+              selectedIcon: Icon(Icons.speed),
+              label: 'Budgets',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.savings_outlined),
+              selectedIcon: Icon(Icons.savings),
+              label: 'Savings',
+            ),
+          ],
+        ),
       ),
     );
   }

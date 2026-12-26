@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import 'motion.dart';
+import 'ribbon.dart';
 
 /// Icons a category can use. The key is what the database stores.
 const categoryIcons = <String, IconData>{
@@ -61,13 +62,22 @@ class CategoryAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      radius: 20,
-      backgroundColor: colors.secondaryContainer,
-      foregroundColor: colors.onSecondaryContainer,
-      child: Icon(iconFor(icon), size: 20),
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(iconFor(icon), size: 20, color: colors.onSurface),
     );
   }
+}
+
+extension Figures on TextStyle {
+  /// For amounts: every digit is equally wide, so columns line up.
+  TextStyle get figures =>
+      copyWith(fontFamily: 'Geist Mono', letterSpacing: -0.5);
 }
 
 /// Colour, icon and words for a budget, so the state never rests on colour.
@@ -98,24 +108,80 @@ class CategoryAvatar extends StatelessWidget {
   };
 }
 
-/// A thin horizontal bar. [value] is clamped to 0..1.
+/// A row of ticks, coloured up to [value], which is clamped to 0..1.
+///
+/// The ticks are plain ink, one [color], or a [slice] of the ribbon.
 class AmountBar extends StatelessWidget {
-  const AmountBar({required this.value, this.color, super.key});
+  const AmountBar({required this.value, this.color, this.slice, super.key});
 
   final double value;
   final Color? color;
+  final Slice? slice;
 
   @override
-  Widget build(BuildContext context) => Grow(
-    value: value.clamp(0, 1).toDouble(),
-    builder: (context, shown) => LinearProgressIndicator(
-      value: shown,
-      minHeight: 8,
-      color: color,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(4),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final plain = color ?? colors.primary;
+    return Grow(
+      value: value.clamp(0, 1).toDouble(),
+      builder: (context, shown) => SizedBox(
+        height: 12,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _TickPainter(
+            value: shown,
+            from: slice == null ? plain : spectrum(context, slice!.start),
+            to: slice == null ? plain : spectrum(context, slice!.end),
+            rest: colors.surfaceContainerHighest,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TickPainter extends CustomPainter {
+  _TickPainter({
+    required this.value,
+    required this.from,
+    required this.to,
+    required this.rest,
+  });
+
+  final double value;
+  final Color from;
+  final Color to;
+  final Color rest;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const tick = 3.0;
+    const step = 5.0;
+    final count = ((size.width + step - tick) / step).floor();
+    // Something was spent, so at least one tick shows it.
+    final filled = value <= 0 ? 0 : (value * count).round().clamp(1, count);
+    for (var i = 0; i < count; i++) {
+      final on = i < filled;
+      final height = on ? size.height : size.height / 2;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * step, (size.height - height) / 2, tick, height),
+          const Radius.circular(1),
+        ),
+        Paint()
+          ..color = on
+              ? Color.lerp(from, to, filled < 2 ? 0 : i / (filled - 1))!
+              : rest,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) =>
+      old.value != value ||
+      old.from != from ||
+      old.to != to ||
+      old.rest != rest;
 }
 
 class SectionTitle extends StatelessWidget {
@@ -152,7 +218,16 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.primary),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+              color: theme.colorScheme.surface,
+            ),
+            child: Icon(icon, size: 32),
+          ),
           const SizedBox(height: 16),
           Text(
             title,
