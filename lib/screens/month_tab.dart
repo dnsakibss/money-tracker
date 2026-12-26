@@ -50,6 +50,7 @@ class MonthTab extends ConsumerWidget {
             onMonth: ref.read(selectedMonthProvider.notifier).select,
           ),
         ],
+        const MadeBy(),
       ],
     );
   }

@@ -183,6 +183,36 @@ void main() {
     await stopApp(tester, db);
   });
 
+  testWidgets('the manual opens once, and again from Settings', (tester) async {
+    final db = await startApp(tester, newUser: true);
+    expect(find.text('How Money Tracker works'), findsOneWidget);
+    expect(find.text('Add'), findsNothing);
+    while (find.text('Next').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('You are ready'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await settleDatabase(tester);
+    expect(find.text('Add'), findsOneWidget);
+    expect(find.text('Made by Nazmus Sakib Sami'), findsOneWidget);
+    expect(await db.getSetting('manual_seen'), isNotNull);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('User manual'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Made by Nazmus Sakib Sami'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await stopApp(tester, db);
+  });
+
   testWidgets('tapping a category lists its entries', (tester) async {
     final db = await startApp(tester);
     await add(tester, '300', 'Food');

@@ -33,6 +33,26 @@ const categoryIcons = <String, IconData>{
 
 IconData iconFor(String key) => categoryIcons[key] ?? Icons.more_horiz;
 
+/// Who made the app, shown at the end of a screen.
+class MadeBy extends StatelessWidget {
+  const MadeBy({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 32),
+      child: Text(
+        'Made by Nazmus Sakib Sami',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar(this.icon, {super.key});
 

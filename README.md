@@ -8,6 +8,7 @@ and how much you can still spend while meeting a savings goal.
 - **Budgets:** a monthly limit per category, with a warning from 80%.
 - **Savings:** a monthly goal, a safe amount to spend per day, and tips from your own data.
 - **Theme:** a button at the top switches between white and black.
+- **User manual:** opens the first time, and again from Settings.
 - **Settings:** a daily reminder, your own categories, backup, restore and spreadsheet export.
 
 Data is stored in SQLite on the phone, and the app works without internet or an
@@ -89,3 +90,5 @@ that key: Android only installs an update that is signed with the same one.
 
 Amounts are stored as whole paisa, and dates as plain days such as `2026-12-25`.
 When you change a table in a released app, raise `schemaVersion` and add a migration.
+
+Made by Nazmus Sakib Sami.

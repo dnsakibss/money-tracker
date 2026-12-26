@@ -7,6 +7,7 @@ import '../state/providers.dart';
 import '../widgets/common.dart';
 import 'account_section.dart';
 import 'data_section.dart';
+import 'manual_screen.dart';
 
 const _reminderKey = 'reminder';
 const _defaultTime = TimeOfDay(hour: 21, minute: 0);
@@ -77,6 +78,19 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('User manual'),
+            subtitle: const Text('How the app works'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) =>
+                    ManualScreen(onDone: () => Navigator.pop(context)),
+              ),
+            ),
+          ),
           // Browsers can't show a reminder at a set time while closed.
           if (!kIsWeb)
             SwitchListTile(
@@ -109,6 +123,7 @@ class SettingsScreen extends ConsumerWidget {
           const DataSection(),
           ...section('Spending categories', EntryKind.expense),
           ...section('Income categories', EntryKind.income),
+          const MadeBy(),
         ],
       ),
     );

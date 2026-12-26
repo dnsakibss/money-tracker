@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_shell.dart';
+import 'screens/manual_screen.dart';
 import 'screens/welcome.dart';
 import 'state/providers.dart';
 
@@ -17,7 +18,7 @@ class MoneyTrackerApp extends ConsumerWidget {
     themeMode: ref.watch(themeModeProvider),
     themeAnimationDuration: const Duration(milliseconds: 400),
     themeAnimationCurve: Curves.easeInOut,
-    home: const Welcome(child: HomeShell()),
+    home: const Welcome(child: ManualFirst(child: HomeShell())),
   );
 }
 
