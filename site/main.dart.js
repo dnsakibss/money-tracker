@@ -116665,11 +116665,11 @@ p=$.R===B.h?"\u0996\u09b0\u099a\u09c7\u09b0 \u0996\u09be\u09a4\u09be":"Money Tra
 o=o.r
 return A.cy(A.b([q,B.Zq,new A.hF(1,B.bV,A.bh(s,s,s,A.a8(p,s,B.aK,s,o==null?s:o.Qr(B.e7),s,s,s),!1,s,s,s,!1,s,!1,s,s,!0,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,B.y,s),s)],t.p),B.L,B.t,B.aU,0,s)}}
 A.Ye.prototype={
-J(a){var s,r,q=null,p=A.K(a),o=$.R===B.h?"\u09a4\u09c8\u09b0\u09bf \u0995\u09b0\u09c7\u099b\u09c7\u09a8 Nazmus Sakib Sami":"Made by Nazmus Sakib Sami",n=p.ok.z
-if(n==null)n=q
+J(a){var s,r,q=null,p=A.K(a),o=p.ok.z
+if(o==null)o=q
 else{s=p.ax
 r=s.rx
-n=n.bc(r==null?s.k3:r)}return new A.aM(B.Lf,A.a8(o,q,q,q,n,B.bF,q,q),q)}}
+o=o.bc(r==null?s.k3:r)}return new A.aM(B.Lf,A.a8("\xa9 Nazmus Sakib Sami",q,q,q,o,B.bF,q,q),q)}}
 A.nU.prototype={
 J(a){var s,r,q=null,p=A.K(a).ax,o=p.R8
 if(o==null)o=p.k2

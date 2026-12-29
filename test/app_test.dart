@@ -197,7 +197,7 @@ void main() {
     await tester.tap(find.text('Start'));
     await settleDatabase(tester);
     expect(find.text('Add'), findsOneWidget);
-    expect(find.text('Made by Nazmus Sakib Sami'), findsOneWidget);
+    expect(find.text('© Nazmus Sakib Sami'), findsOneWidget);
     expect(await db.getSetting('manual_seen'), isNotNull);
 
     await tester.tap(find.byTooltip('Settings'));
@@ -208,7 +208,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Made by Nazmus Sakib Sami'),
+      find.text('© Nazmus Sakib Sami'),
       300,
       scrollable: find.byType(Scrollable).first,
     );

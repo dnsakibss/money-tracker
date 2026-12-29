@@ -165,7 +165,7 @@ class SettingsScreen extends ConsumerWidget {
               EntryKind.expense,
             ),
             ...section(tr('Income categories', 'আয়ের খাত'), EntryKind.income),
-            const MadeBy(),
+            const Copyright(),
           ],
         ),
       ),

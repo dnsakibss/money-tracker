@@ -6,7 +6,7 @@
 <h3 align="center"><a href="https://spendingmoney.vercel.app/">Open the app</a></h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.7-0d0d0d" alt="Version 1.7">
+  <img src="https://img.shields.io/badge/version-1.7.1-0d0d0d" alt="Version 1.7.1">
   <img src="https://img.shields.io/badge/runs_on-Android_and_web-0d0d0d" alt="Runs on Android and the web">
   <img src="https://img.shields.io/badge/built_with-Flutter-1f7fdb?logo=flutter&logoColor=white" alt="Built with Flutter">
   <img src="https://img.shields.io/badge/accounts-Firebase-e8451f?logo=firebase&logoColor=white" alt="Accounts with Firebase">
@@ -168,4 +168,4 @@ When you change a table in a released app, raise `schemaVersion` and add a migra
 
 ---
 
-<p align="center">Made by <b>Nazmus Sakib Sami</b></p>
+<p align="center">© <b>Nazmus Sakib Sami</b></p>

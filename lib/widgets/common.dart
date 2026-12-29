@@ -85,9 +85,9 @@ class Brand extends StatelessWidget {
   }
 }
 
-/// Who made the app, shown at the end of a screen.
-class MadeBy extends StatelessWidget {
-  const MadeBy({super.key});
+/// The copyright line, shown at the end of a screen.
+class Copyright extends StatelessWidget {
+  const Copyright({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +95,7 @@ class MadeBy extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 32),
       child: Text(
-        tr('Made by Nazmus Sakib Sami', 'তৈরি করেছেন Nazmus Sakib Sami'),
+        '© Nazmus Sakib Sami',
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
